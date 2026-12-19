@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RoadDeck</string>
+    <string name="root_title">Internal Storage</string>
+    <string name="setup_subtitle">Choose a music folder from internal storage. AAOS Media Center will browse your folders, show album art, queue tracks, and remember where you left off.</string>
+    <string name="btn_choose_folder">Select Music Folder</string>
+    <string name="btn_rescan">Rescan Library</string>
+    <string name="btn_clear_resume">Clear Saved Position</string>
+    <string name="action_queue_folder">Add Folder to Queue</string>
+    <string name="action_queue_track">Add to Queue</string>
+    <string name="action_play_folder">Play Folder</string>
+    <string name="status_no_folder">No custom folder selected yet. Using device MediaStore audio folders if permitted.</string>
+    <string name="status_no_resume">No saved playback position yet.</string>
+</resources>

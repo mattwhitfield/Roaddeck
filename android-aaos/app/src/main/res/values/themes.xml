@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RoadDeckAAOS" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/rd_bg</item>
+        <item name="colorPrimary">@color/rd_accent</item>
+        <item name="colorOnPrimary">@color/rd_accent_text</item>
+        <item name="colorSurface">@color/rd_surface</item>
+        <item name="colorOnSurface">@color/rd_text_primary</item>
+    </style>
+</resources>
