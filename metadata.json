@@ -1,0 +1,6 @@
+{
+  "name": "RoadDeck",
+  "description": "An Android Automotive OS audio player for local internal storage music with folder browsing, play queue management, album art support, and automatic playback resume.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
