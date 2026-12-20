@@ -21,6 +21,19 @@ import {
   saveDirectoryHandle,
   saveThemePreference,
 } from './services/storageDb';
+import {
+  applyAccentColor,
+  loadAccentPreference,
+  saveAccentPreference,
+  AccentSelection,
+} from './utils/accent';
+import {
+  FolderCoverOverride,
+  getDeterministicCoverForFolder,
+  loadFolderCoverOverrides,
+  resolveOverrideUrl,
+  saveFolderCoverOverrides,
+} from './utils/coverArtPack';
 import { useAudioEngine } from './hooks/useAudioEngine';
 import { HeaderBar } from './components/HeaderBar';
 import { NowPlayingView } from './components/NowPlayingView';
@@ -28,6 +41,7 @@ import { FolderBrowserView } from './components/FolderBrowserView';
 import { QueueView } from './components/QueueView';
 import { StorageView } from './components/StorageView';
 import { MiniPlayerBar } from './components/MiniPlayerBar';
+import { CoverArtPickerModal } from './components/CoverArtPickerModal';
 
 export default function App() {
   const initialSample = useMemo(() => buildSampleLibrary(), []);
@@ -46,6 +60,14 @@ export default function App() {
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [savedDirHandle, setSavedDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const [theme, setTheme] = useState<ThemePreference>(() => loadThemePreference());
+  const [accent, setAccent] = useState<AccentSelection>(() => loadAccentPreference());
+  const [folderCoverOverrides, setFolderCoverOverrides] = useState<
+    Record<string, FolderCoverOverride>
+  >(() => loadFolderCoverOverrides());
+  const [coverPickerTarget, setCoverPickerTarget] = useState<{
+    path: string;
+    name: string;
+  } | null>(null);
   const [toast, setToast] = useState<ToastNotice | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -81,6 +103,12 @@ export default function App() {
     }
   }, [theme]);
 
+  // Apply accent color tokens to root element and persist preference
+  useEffect(() => {
+    applyAccentColor(accent.hex);
+    saveAccentPreference(accent);
+  }, [accent]);
+
   // Check for previously stored FileSystemDirectoryHandle in IndexedDB
   useEffect(() => {
     loadDirectoryHandle().then((handle) => {
@@ -104,8 +132,79 @@ export default function App() {
     );
   }, []);
 
+  // Persist folder cover art overrides
+  useEffect(() => {
+    saveFolderCoverOverrides(folderCoverOverrides);
+  }, [folderCoverOverrides]);
+
+  // Apply custom folder cover overrides and deterministic fallback art live
+  const resolvedFolders = useMemo(() => {
+    const out: Record<string, FolderNode> = {};
+    for (const [key, node] of Object.entries(folders)) {
+      if (node.subfolders.length > 0) {
+        // Parent folders containing subfolders always display the folder-waveform icon
+        out[key] = { ...node, coverUrl: undefined, cropCover: false };
+      } else {
+        const overrideUrl = resolveOverrideUrl(folderCoverOverrides[node.path]);
+        if (overrideUrl) {
+          out[key] = { ...node, coverUrl: overrideUrl, cropCover: false };
+        } else if (!node.coverUrl) {
+          out[key] = {
+            ...node,
+            coverUrl: getDeterministicCoverForFolder(node.path).url,
+            cropCover: false,
+          };
+        } else {
+          out[key] = node;
+        }
+      }
+    }
+    return out;
+  }, [folders, folderCoverOverrides]);
+
+  const resolvedTracks = useMemo(() => {
+    return tracks.map((track) => {
+      const override = folderCoverOverrides[track.folderPath];
+      const overrideUrl = resolveOverrideUrl(override);
+      if (overrideUrl) {
+        return {
+          ...track,
+          artworkUrl: overrideUrl,
+          cropArtwork: false,
+          artworkSource: 'custom' as const,
+        };
+      }
+      if (!track.artworkUrl) {
+        const fallback = resolvedFolders[track.folderPath]?.coverUrl || getDeterministicCoverForFolder(track.folderPath).url;
+        return {
+          ...track,
+          artworkUrl: fallback,
+          cropArtwork: false,
+          artworkSource: 'generated' as const,
+        };
+      }
+      return track;
+    });
+  }, [tracks, folderCoverOverrides, resolvedFolders]);
+
+  const handleSetFolderCover = useCallback(
+    (folderPath: string, override: FolderCoverOverride | null) => {
+      setFolderCoverOverrides((prev) => {
+        const next = { ...prev };
+        if (override) {
+          next[folderPath] = override;
+        } else {
+          delete next[folderPath];
+        }
+        return next;
+      });
+      showToast(override ? 'Updated folder cover art' : 'Reset folder to automatic cover');
+    },
+    [showToast]
+  );
+
   const engine = useAudioEngine({
-    tracks,
+    tracks: resolvedTracks,
     source,
     rootFolderName,
     onNotify: showToast,
@@ -304,8 +403,8 @@ export default function App() {
 
         {activeTab === 'folders' && (
           <FolderBrowserView
-            folders={folders}
-            tracks={tracks}
+            folders={resolvedFolders}
+            tracks={resolvedTracks}
             currentFolderPath={currentFolderPath}
             currentTrackId={engine.currentTrack?.id || null}
             isPlaying={engine.isPlaying}
@@ -317,6 +416,7 @@ export default function App() {
             onEnqueueTracks={engine.enqueueTracks}
             onPlayNext={engine.playNextInQueue}
             onOpenLocalPicker={handleOpenLocalPicker}
+            onChangeFolderArt={(path, name) => setCoverPickerTarget({ path, name })}
           />
         )}
 
@@ -350,6 +450,7 @@ export default function App() {
             isScanning={isScanning}
             scanProgress={scanProgress}
             theme={theme}
+            accent={accent}
             onOpenLocalPicker={handleOpenLocalPicker}
             onReconnectSavedHandle={handleReconnectSavedHandle}
             onUseSampleLibrary={handleUseSampleLibrary}
@@ -360,6 +461,7 @@ export default function App() {
             }}
             onClearSavedResume={engine.clearSavedResume}
             onThemeChange={setTheme}
+            onAccentChange={setAccent}
           />
         )}
 
@@ -412,7 +514,7 @@ export default function App() {
               aria-current={isActive ? 'page' : undefined}
               className={`min-h-[44px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                 isActive
-                  ? 'text-[#C87619] dark:text-[#F2A64B]'
+                  ? 'text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)]'
                   : 'text-[#5C6673] dark:text-[#8E98A6]'
               }`}
             >
@@ -422,6 +524,15 @@ export default function App() {
           );
         })}
       </nav>
+      {coverPickerTarget && (
+        <CoverArtPickerModal
+          folderPath={coverPickerTarget.path}
+          folderName={coverPickerTarget.name}
+          currentOverride={folderCoverOverrides[coverPickerTarget.path]}
+          onSelect={(override) => handleSetFolderCover(coverPickerTarget.path, override)}
+          onClose={() => setCoverPickerTarget(null)}
+        />
+      )}
     </div>
   );
 }

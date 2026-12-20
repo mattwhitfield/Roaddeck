@@ -87,7 +87,7 @@ export function NowPlayingView({
         <button
           type="button"
           onClick={onOpenFoldersTab}
-          className="min-h-[52px] px-7 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] font-semibold text-base cursor-pointer transition-colors"
+          className="min-h-[52px] px-7 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] font-semibold text-base cursor-pointer transition-colors"
         >
           Browse Folders
         </button>
@@ -106,7 +106,7 @@ export function NowPlayingView({
     .filter((entry) => entry.index > queueIndex)
     .slice(0, 4);
 
-  const ambientHex = currentTrack.accentColor || '#E8922D';
+  const ambientHex = currentTrack.accentColor || 'var(--rd-accent)';
 
   return (
     <div className="relative h-full overflow-y-auto cockpit-scroll">
@@ -126,7 +126,7 @@ export function NowPlayingView({
             <div className="min-w-0">
               <div className="text-sm font-semibold text-[#11151B] dark:text-[#F4F6F8]">
                 Saved position ready to resume at{' '}
-                <span className="font-mono tabular-nums text-[#C87619] dark:text-[#F2A64B]">
+                <span className="font-mono tabular-nums text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)]">
                   {formatTime(resumePrompt.currentTime)}
                 </span>
               </div>
@@ -147,7 +147,7 @@ export function NowPlayingView({
               <button
                 type="button"
                 onClick={onTogglePlay}
-                className="min-h-[44px] px-5 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                className="min-h-[44px] px-5 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Play size={16} fill="currentColor" />
                 Resume Playback
@@ -211,6 +211,10 @@ export function NowPlayingView({
                     <span>
                       {currentTrack.artworkSource === 'embedded'
                         ? 'Embedded art'
+                        : currentTrack.artworkSource === 'custom'
+                        ? 'Custom folder art'
+                        : currentTrack.artworkSource === 'generated'
+                        ? 'Assigned cover art'
                         : 'Folder cover art'}
                     </span>
                   </>
@@ -235,7 +239,7 @@ export function NowPlayingView({
                   aria-label="Track playback position"
                   className="aaos-slider w-full"
                   style={{
-                    background: `linear-gradient(to right, #E8922D ${progressPct}%, rgba(128,136,148,0.28) ${progressPct}%)`,
+                    background: `linear-gradient(to right, var(--rd-accent) ${progressPct}%, rgba(128,136,148,0.28) ${progressPct}%)`,
                     height: '8px',
                     borderRadius: '9999px',
                   }}
@@ -254,9 +258,9 @@ export function NowPlayingView({
                 onClick={onToggleShuffle}
                 aria-label="Toggle shuffle"
                 aria-pressed={shuffle}
-                className={`min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#E8922D] ${
+                className={`min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)] ${
                   shuffle
-                    ? 'text-[#C87619] dark:text-[#F2A64B] bg-[#E8922D]/14'
+                    ? 'text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] bg-[var(--rd-accent-soft)]'
                     : 'text-[#5C6673] dark:text-[#96A0AC] hover:bg-black/6 dark:hover:bg-white/8'
                 }`}
               >
@@ -290,7 +294,8 @@ export function NowPlayingView({
                   type="button"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="min-w-[74px] min-h-[74px] sm:min-w-[80px] sm:min-h-[80px] rounded-2xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] flex items-center justify-center shadow-lg shadow-[#E8922D]/25 active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8922D]"
+                  className="min-w-[74px] min-h-[74px] sm:min-w-[80px] sm:min-h-[80px] rounded-2xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] flex items-center justify-center active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--rd-accent)]"
+                  style={{ boxShadow: '0 10px 24px -6px var(--rd-accent-glow)' }}
                 >
                   {isPlaying ? (
                     <Pause size={34} fill="currentColor" />
@@ -326,9 +331,9 @@ export function NowPlayingView({
                 type="button"
                 onClick={onCycleRepeat}
                 aria-label={`Repeat mode: ${repeat}`}
-                className={`min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#E8922D] ${
+                className={`min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)] ${
                   repeat !== 'off'
-                    ? 'text-[#C87619] dark:text-[#F2A64B] bg-[#E8922D]/14'
+                    ? 'text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] bg-[var(--rd-accent-soft)]'
                     : 'text-[#5C6673] dark:text-[#96A0AC] hover:bg-black/6 dark:hover:bg-white/8'
                 }`}
               >
@@ -356,7 +361,7 @@ export function NowPlayingView({
                 aria-label="Volume"
                 className="aaos-slider flex-1 max-w-xs"
                 style={{
-                  background: `linear-gradient(to right, #E8922D ${volumePct}%, rgba(128,136,148,0.28) ${volumePct}%)`,
+                  background: `linear-gradient(to right, var(--rd-accent) ${volumePct}%, rgba(128,136,148,0.28) ${volumePct}%)`,
                   height: '8px',
                   borderRadius: '9999px',
                 }}
@@ -375,7 +380,7 @@ export function NowPlayingView({
                 <button
                   type="button"
                   onClick={onOpenQueueTab}
-                  className="min-h-[36px] px-2 -mr-2 text-sm font-medium text-[#C87619] dark:text-[#F2A64B] hover:underline cursor-pointer"
+                  className="min-h-[36px] px-2 -mr-2 text-sm font-medium text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] hover:underline cursor-pointer"
                 >
                   Open Queue
                 </button>
@@ -387,7 +392,7 @@ export function NowPlayingView({
                   <button
                     type="button"
                     onClick={onOpenFoldersTab}
-                    className="text-[#C87619] dark:text-[#F2A64B] hover:underline cursor-pointer font-medium"
+                    className="text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] hover:underline cursor-pointer font-medium"
                   >
                     Add a folder
                   </button>{' '}

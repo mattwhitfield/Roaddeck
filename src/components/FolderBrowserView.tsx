@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
+  Image as ImageIcon,
   ListEnd,
   ListPlus,
   Play,
@@ -18,6 +19,7 @@ import {
 } from '../utils/format';
 import { getTracksInFolderRecursive } from '../services/sampleLibrary';
 import { AlbumArtwork } from './AlbumArtwork';
+import { FolderWaveformIcon } from './FolderWaveformIcon';
 
 interface FolderBrowserViewProps {
   folders: Record<string, FolderNode>;
@@ -31,6 +33,7 @@ interface FolderBrowserViewProps {
   onEnqueueTracks: (tracks: TrackItem[], label?: string) => void;
   onPlayNext: (track: TrackItem) => void;
   onOpenLocalPicker: () => void;
+  onChangeFolderArt: (folderPath: string, folderName: string) => void;
 }
 
 export function FolderBrowserView({
@@ -45,6 +48,7 @@ export function FolderBrowserView({
   onEnqueueTracks,
   onPlayNext,
   onOpenLocalPicker,
+  onChangeFolderArt,
 }: FolderBrowserViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('track');
@@ -141,7 +145,7 @@ export function FolderBrowserView({
         <button
           type="button"
           onClick={onOpenLocalPicker}
-          className="min-h-[48px] px-6 rounded-xl bg-[#E8922D] text-[#11151B] font-semibold text-sm cursor-pointer"
+          className="min-h-[48px] px-6 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] font-semibold text-sm cursor-pointer transition-colors"
         >
           Open Folder
         </button>
@@ -197,13 +201,20 @@ export function FolderBrowserView({
         {/* Folder Header + Primary Folder Actions */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-black/8 dark:border-white/8">
           <div className="flex items-center gap-4 min-w-0">
-            <AlbumArtwork
-              src={activeNode.coverUrl}
-              alt={activeNode.name}
-              cropFrame={activeNode.cropCover}
-              iconSize={28}
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0 border border-black/8 dark:border-white/10 shadow-md"
-            />
+            {activeNode.subfolders.length > 0 ? (
+              <FolderWaveformIcon
+                label={activeNode.name}
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0 border border-black/8 dark:border-white/10 shadow-md"
+              />
+            ) : (
+              <AlbumArtwork
+                src={activeNode.coverUrl}
+                alt={activeNode.name}
+                cropFrame={activeNode.cropCover}
+                iconSize={28}
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0 border border-black/8 dark:border-white/10 shadow-md"
+              />
+            )}
             <div className="min-w-0">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#11151B] dark:text-[#F4F6F8] truncate">
                 {activeNode.name}
@@ -234,30 +245,42 @@ export function FolderBrowserView({
             </div>
           </div>
 
-          {currentFolderRecursiveTracks.length > 0 && (
-            <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {activeNode.subfolders.length === 0 && (
               <button
                 type="button"
-                onClick={() =>
-                  onPlayFolder(currentFolderRecursiveTracks, activeNode.name, 0)
-                }
-                className="min-h-[48px] px-5 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] font-semibold text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                onClick={() => onChangeFolderArt(activeNode.path, activeNode.name)}
+                className="min-h-[48px] px-4 rounded-xl bg-black/5 dark:bg-white/[0.06] hover:bg-black/10 dark:hover:bg-white/12 text-[#11151B] dark:text-[#F4F6F8] font-semibold text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <Play size={18} fill="currentColor" />
-                Play Folder
+                <ImageIcon size={17} />
+                Cover Art
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onEnqueueTracks(currentFolderRecursiveTracks, activeNode.name)
-                }
-                className="min-h-[48px] px-5 rounded-xl bg-black/6 dark:bg-white/[0.08] hover:bg-black/10 dark:hover:bg-white/14 text-[#11151B] dark:text-[#F4F6F8] font-semibold text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <ListPlus size={18} />
-                Add to Queue
-              </button>
-            </div>
-          )}
+            )}
+            {currentFolderRecursiveTracks.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPlayFolder(currentFolderRecursiveTracks, activeNode.name, 0)
+                  }
+                  className="min-h-[48px] px-5 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] font-semibold text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Play size={18} fill="currentColor" />
+                  Play Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onEnqueueTracks(currentFolderRecursiveTracks, activeNode.name)
+                  }
+                  className="min-h-[48px] px-5 rounded-xl bg-black/6 dark:bg-white/[0.08] hover:bg-black/10 dark:hover:bg-white/14 text-[#11151B] dark:text-[#F4F6F8] font-semibold text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <ListPlus size={18} />
+                  Add to Queue
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Search & Sort Toolbar */}
@@ -273,7 +296,7 @@ export function FolderBrowserView({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter folders or tracks"
               aria-label="Filter folders or tracks"
-              className="w-full min-h-[46px] pl-11 pr-10 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-black/8 dark:border-white/8 text-sm text-[#11151B] dark:text-[#F4F6F8] placeholder:text-[#74808E] focus:outline-none focus:border-[#E8922D]"
+              className="w-full min-h-[46px] pl-11 pr-10 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-black/8 dark:border-white/8 text-sm text-[#11151B] dark:text-[#F4F6F8] placeholder:text-[#74808E] focus:outline-none focus:border-[var(--rd-accent)]"
             />
             {searchQuery && (
               <button
@@ -339,17 +362,24 @@ export function FolderBrowserView({
                         setSearchQuery('');
                         onNavigateFolder(folder.path);
                       }}
-                      className="flex items-center gap-4 text-left min-w-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#E8922D]"
+                      className="flex items-center gap-4 text-left min-w-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)]"
                     >
-                      <AlbumArtwork
-                        src={folder.coverUrl}
-                        alt={folder.name}
-                        cropFrame={folder.cropCover}
-                        iconSize={26}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shrink-0"
-                      />
+                      {folder.subfolders.length > 0 ? (
+                        <FolderWaveformIcon
+                          label={folder.name}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shrink-0"
+                        />
+                      ) : (
+                        <AlbumArtwork
+                          src={folder.coverUrl}
+                          alt={folder.name}
+                          cropFrame={folder.cropCover}
+                          iconSize={26}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shrink-0"
+                        />
+                      )}
                       <div className="min-w-0 flex-1">
-                        <div className="text-base font-semibold text-[#11151B] dark:text-[#F4F6F8] truncate group-hover:text-[#C87619] dark:group-hover:text-[#F2A64B] transition-colors">
+                        <div className="text-base font-semibold text-[#11151B] dark:text-[#F4F6F8] truncate group-hover:text-[var(--rd-accent-ink-light)] dark:group-hover:text-[var(--rd-accent-ink-dark)] transition-colors">
                           {folder.name}
                         </div>
                         <div className="mt-1 text-xs sm:text-sm text-[#5C6673] dark:text-[#8E98A6] flex flex-wrap items-center gap-1.5">
@@ -386,7 +416,7 @@ export function FolderBrowserView({
                       <button
                         type="button"
                         onClick={() => onPlayFolder(nestedTracks, folder.name, 0)}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] hover:bg-[#E8922D] text-[#11151B] dark:text-[#F4F6F8] hover:text-[#11151B] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] hover:bg-[var(--rd-accent)] text-[#11151B] dark:text-[#F4F6F8] hover:text-[var(--rd-accent-text)] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                       >
                         <Play size={15} fill="currentColor" />
                         Play
@@ -399,6 +429,17 @@ export function FolderBrowserView({
                         <ListPlus size={16} />
                         Queue
                       </button>
+                      {folder.subfolders.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onChangeFolderArt(folder.path, folder.name)}
+                          title={`Change cover art for ${folder.name}`}
+                          aria-label={`Change cover art for ${folder.name}`}
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-black/[0.04] dark:bg-white/[0.04] hover:bg-black/10 dark:hover:bg-white/12 text-[#3A434E] dark:text-[#CBD3DC] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                        >
+                          <ImageIcon size={17} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -421,18 +462,18 @@ export function FolderBrowserView({
                     key={track.id}
                     className={`min-h-[68px] px-3 sm:px-4 py-2.5 flex items-center gap-3 sm:gap-4 transition-colors ${
                       isActive
-                        ? 'bg-[#E8922D]/10 dark:bg-[#E8922D]/12'
+                        ? 'bg-[var(--rd-accent-soft)]'
                         : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.03]'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => onPlayFolder(directTracks, activeNode.name, idx)}
-                      className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 text-left cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#E8922D]"
+                      className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 text-left cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)]"
                     >
                       <span className="hidden sm:flex w-7 justify-center text-xs font-mono tabular-nums text-[#74808E] dark:text-[#7E8997] shrink-0">
                         {isActive && isPlaying ? (
-                          <Play size={14} fill="#E8922D" className="text-[#E8922D]" />
+                          <Play size={14} fill="var(--rd-accent)" className="text-[var(--rd-accent)]" />
                         ) : (
                           track.trackNumber ?? idx + 1
                         )}
@@ -448,7 +489,7 @@ export function FolderBrowserView({
                         <div
                           className={`text-sm sm:text-base font-semibold truncate ${
                             isActive
-                              ? 'text-[#B86812] dark:text-[#F4AE5A]'
+                              ? 'text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)]'
                               : 'text-[#11151B] dark:text-[#F4F6F8]'
                           }`}
                         >

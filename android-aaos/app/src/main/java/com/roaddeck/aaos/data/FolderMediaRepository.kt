@@ -47,7 +47,7 @@ class FolderMediaRepository(private val context: Context) {
             scanMediaStoreFolders()
         }
 
-        propagateCoverArtUpward()
+        // Folders with subfolders never borrow cover art from children; they use ic_folder_waveform.
         return Pair((foldersById.size - 1).coerceAtLeast(0), tracksById.size)
     }
 
@@ -218,23 +218,12 @@ class FolderMediaRepository(private val context: Context) {
         return parentId
     }
 
-    private fun propagateCoverArtUpward() {
-        val sortedIds = foldersById.keys.sortedByDescending { it.length }
-        for (id in sortedIds) {
-            val node = foldersById.getValue(id)
-            if (node.coverUri == null) {
-                for (subId in node.subfolderIds) {
-                    val subCover = foldersById[subId]?.coverUri
-                    if (subCover != null) {
-                        node.coverUri = subCover
-                        break
-                    }
-                }
-            }
-        }
-    }
-
     fun getFolder(folderId: String): FolderNode? = foldersById[folderId]
+
+    fun getLeafFolders(): List<FolderNode> =
+        foldersById.values
+            .filter { it.subfolderIds.isEmpty() && it.trackIds.isNotEmpty() }
+            .sortedBy { it.path.lowercase() }
 
     fun getTrack(mediaId: String): AudioTrack? = tracksById[mediaId]
 
@@ -252,10 +241,32 @@ class FolderMediaRepository(private val context: Context) {
     }
 
     /**
-     * Loads embedded ID3/MP4 album art first, then falls back to folder cover art
-     * (cover.jpg, folder.jpg, front.jpg, album.png). Downscales to keep Binder IPC safe.
+     * Resolves artwork for a folder node:
+     * - Parent folders (containing subfolders) ALWAYS display the navy/accent Folder-Waveform icon.
+     * - Leaf folders check custom override -> real folder cover -> deterministic 20-cover preset.
      */
-    fun loadArtworkBytes(track: AudioTrack): ByteArray? {
+    fun loadFolderArtworkBytes(
+        folder: FolderNode,
+        accentColorInt: Int,
+        coverOverrides: Map<String, String>
+    ): ByteArray {
+        if (folder.subfolderIds.isNotEmpty()) {
+            return CoverArtPack.renderFolderWaveformBytes(accentColorInt)
+        }
+        resolveOverrideBytes(coverOverrides[folder.path])?.let { return it }
+        loadUriArtworkBytes(folder.coverUri)?.let { return it }
+        return CoverArtPack.deterministicBytesFor(folder.path)
+    }
+
+    /**
+     * Loads artwork for an individual track:
+     * - Folder custom override (if chosen by user) -> embedded ID3/MP4 art -> folder cover.jpg -> deterministic preset.
+     */
+    fun loadArtworkBytes(
+        track: AudioTrack,
+        coverOverrides: Map<String, String> = emptyMap()
+    ): ByteArray {
+        resolveOverrideBytes(coverOverrides[track.folderPath])?.let { return it }
         val embedded = try {
             MediaMetadataRetriever().use { retriever ->
                 retriever.setDataSource(context, track.contentUri)
@@ -265,7 +276,23 @@ class FolderMediaRepository(private val context: Context) {
             null
         }
         if (embedded != null) return shrinkImageIfNeeded(embedded)
-        return loadUriArtworkBytes(track.folderCoverUri)
+        loadUriArtworkBytes(track.folderCoverUri)?.let { return it }
+        return CoverArtPack.deterministicBytesFor(track.folderPath)
+    }
+
+    private fun resolveOverrideBytes(overrideValue: String?): ByteArray? {
+        if (overrideValue.isNullOrBlank()) return null
+        return when {
+            overrideValue.startsWith("preset:") -> {
+                val id = overrideValue.removePrefix("preset:")
+                CoverArtPack.presetBytes(id)
+            }
+            overrideValue.startsWith("uri:") -> {
+                val uri = Uri.parse(overrideValue.removePrefix("uri:"))
+                loadUriArtworkBytes(uri)
+            }
+            else -> null
+        }
     }
 
     fun loadUriArtworkBytes(uri: Uri?): ByteArray? {

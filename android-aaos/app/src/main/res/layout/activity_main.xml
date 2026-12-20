@@ -14,13 +14,49 @@
         android:paddingEnd="36dp"
         android:paddingBottom="36dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Title Bar with oversized low-opacity app icon background -->
+        <FrameLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textColor="@color/rd_text_primary"
-            android:textSize="32sp"
-            android:textStyle="bold" />
+            android:clipChildren="true"
+            android:clipToPadding="true">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_gravity="center"
+                android:alpha="0.075"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_header_mark" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="14dp"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="centerCrop"
+                    android:src="@mipmap/ic_launcher" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/rd_text_primary"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -127,6 +163,84 @@
                 android:text="@string/btn_clear_resume"
                 android:textAllCaps="false"
                 android:textColor="@color/rd_text_secondary"
+                android:textSize="17sp" />
+        </LinearLayout>
+
+        <!-- Accent Color Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@color/rd_surface"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Accent Color"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtAccentStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Icon Blue (Default)"
+                android:textColor="@color/rd_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/accentOptionsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <!-- Folder Cover Art Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@color/rd_surface"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Folder Cover Art"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Folders with subfolders always show the folder-waveform icon. Music folders without artwork get a deterministic cover from 20 built-in designs — or pick a custom cover for any folder."
+                android:textColor="@color/rd_text_primary"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btnManageFolderArt"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="60dp"
+                android:layout_marginTop="16dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="Choose Folder Cover Art"
+                android:textAllCaps="false"
+                android:textColor="@color/rd_text_primary"
                 android:textSize="17sp" />
         </LinearLayout>
 

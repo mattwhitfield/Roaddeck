@@ -14,6 +14,45 @@ class PlaybackStateStore(context: Context) {
 
     fun getRootTreeUri(): String? = prefs.getString(KEY_ROOT_TREE_URI, null)
 
+    fun saveAccentColorId(id: String) {
+        prefs.edit().putString(KEY_ACCENT_COLOR_ID, id).apply()
+    }
+
+    fun getAccentColorId(): String =
+        prefs.getString(KEY_ACCENT_COLOR_ID, AccentPalette.DEFAULT_ID) ?: AccentPalette.DEFAULT_ID
+
+    fun saveFolderCoverOverride(folderPath: String, value: String?) {
+        val current = getAllFolderCoverOverrides().toMutableMap()
+        if (value.isNullOrBlank()) {
+            current.remove(folderPath)
+        } else {
+            current[folderPath] = value
+        }
+        val json = JSONObject()
+        current.forEach { (k, v) -> json.put(k, v) }
+        prefs.edit().putString(KEY_FOLDER_COVER_OVERRIDES, json.toString()).apply()
+    }
+
+    fun getFolderCoverOverride(folderPath: String): String? =
+        getAllFolderCoverOverrides()[folderPath]
+
+    fun getAllFolderCoverOverrides(): Map<String, String> {
+        val raw = prefs.getString(KEY_FOLDER_COVER_OVERRIDES, null) ?: return emptyMap()
+        return try {
+            val json = JSONObject(raw)
+            val out = LinkedHashMap<String, String>()
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val v = json.optString(key)
+                if (v.isNotBlank()) out[key] = v
+            }
+            out
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
     fun saveResumeState(state: SavedResumeState) {
         val queueArray = JSONArray()
         state.queueMediaIds.forEach { queueArray.put(it) }
@@ -73,5 +112,7 @@ class PlaybackStateStore(context: Context) {
         private const val PREFS_NAME = "roaddeck_playback_prefs"
         private const val KEY_ROOT_TREE_URI = "root_tree_uri"
         private const val KEY_RESUME_JSON = "resume_state_json"
+        private const val KEY_ACCENT_COLOR_ID = "accent_color_id"
+        private const val KEY_FOLDER_COVER_OVERRIDES = "folder_cover_overrides_json"
     }
 }

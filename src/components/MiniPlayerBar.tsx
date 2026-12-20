@@ -44,7 +44,7 @@ export function MiniPlayerBar({
       >
         <div className="w-full h-[3px] group-hover:h-[5px] transition-all bg-black/10 dark:bg-white/12 overflow-hidden">
           <div
-            className="h-full bg-[#E8922D]"
+            className="h-full bg-[var(--rd-accent)]"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -54,7 +54,7 @@ export function MiniPlayerBar({
         <button
           type="button"
           onClick={onOpenNowPlaying}
-          className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8922D]"
+          className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rd-accent)]"
         >
           <AlbumArtwork
             src={track.artworkUrl}
@@ -82,7 +82,7 @@ export function MiniPlayerBar({
             type="button"
             onClick={onPrev}
             aria-label="Previous track"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#3A434E] dark:text-[#CBD3DC] hover:bg-black/6 dark:hover:bg-white/8 active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[#E8922D]"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#3A434E] dark:text-[#CBD3DC] hover:bg-black/6 dark:hover:bg-white/8 active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)]"
           >
             <SkipBack size={22} fill="currentColor" />
           </button>
@@ -90,7 +90,7 @@ export function MiniPlayerBar({
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="min-w-[48px] min-h-[48px] rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] flex items-center justify-center active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8922D]"
+            className="min-w-[48px] min-h-[48px] rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] flex items-center justify-center active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rd-accent)]"
           >
             {isPlaying ? (
               <Pause size={22} fill="currentColor" />
@@ -102,7 +102,7 @@ export function MiniPlayerBar({
             type="button"
             onClick={onNext}
             aria-label="Next track"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#3A434E] dark:text-[#CBD3DC] hover:bg-black/6 dark:hover:bg-white/8 active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[#E8922D]"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#3A434E] dark:text-[#CBD3DC] hover:bg-black/6 dark:hover:bg-white/8 active:scale-95 cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)]"
           >
             <SkipForward size={22} fill="currentColor" />
           </button>

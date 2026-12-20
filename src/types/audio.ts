@@ -36,7 +36,7 @@ export interface TrackItem {
   /** True if the image has a slight outer frame that should be subtly zoomed */
   cropArtwork?: boolean;
   /** Source of album art for informational display */
-  artworkSource?: 'embedded' | 'folder' | 'bundled';
+  artworkSource?: 'embedded' | 'folder' | 'bundled' | 'generated' | 'custom';
   /** Accent hex used for subtle ambient tint behind album cover */
   accentColor?: string;
   /** Reference to a live File object for local uploads / directory picker */

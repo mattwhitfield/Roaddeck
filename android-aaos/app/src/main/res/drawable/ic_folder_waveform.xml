@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+
+    <!-- Deep navy backdrop matching the RoadDeck app icon -->
+    <path
+        android:fillColor="#07213E"
+        android:pathData="M0,0h256v256h-256z" />
+
+    <!-- Folder silhouette on the left -->
+    <path
+        android:fillColor="@color/rd_accent"
+        android:pathData="M36,92 C36,81 45,72 56,72 H92 C98,72 103,75 107,80 L116,92 H138 C148,92 156,100 156,110 V172 C156,182 148,190 138,190 H54 C44,190 36,182 36,172 Z" />
+
+    <!-- Cutout channel where waveform emerges from folder -->
+    <path
+        android:pathData="M116,141 H134 L144,114 L156,174 L170,92 L184,188 L198,112 L210,162 L218,141 H232"
+        android:strokeWidth="16"
+        android:strokeColor="#07213E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Bold rounded audio waveform matching app icon style -->
+    <path
+        android:pathData="M118,141 H134 L144,114 L156,174 L170,92 L184,188 L198,112 L210,162 L218,141 H230"
+        android:strokeWidth="8.5"
+        android:strokeColor="@color/rd_accent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

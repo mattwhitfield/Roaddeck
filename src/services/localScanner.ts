@@ -2,6 +2,7 @@ import { FolderNode, TrackItem } from '../types/audio';
 import { getExtension, naturalCompare } from '../utils/format';
 import { parseAudioMetadata } from './id3Parser';
 import { buildFolderTree } from './sampleLibrary';
+import { getDeterministicCoverForFolder } from '../utils/coverArtPack';
 
 const AUDIO_EXTENSIONS = new Set([
   'mp3',
@@ -104,15 +105,8 @@ async function processEntries(
       artworkUrl = folderCovers.get(entry.folderPath);
       artworkSource = 'folder';
     } else {
-      // Check immediate parent folder for shared cover art
-      const parts = entry.folderPath.split('/').filter(Boolean);
-      if (parts.length > 0) {
-        const parentPath = parts.slice(0, -1).join('/');
-        if (folderCovers.has(parentPath)) {
-          artworkUrl = folderCovers.get(parentPath);
-          artworkSource = 'folder';
-        }
-      }
+      artworkUrl = getDeterministicCoverForFolder(entry.folderPath).url;
+      artworkSource = 'generated';
     }
 
     const ext = getExtension(entry.file.name).toUpperCase() || 'AUDIO';
@@ -147,10 +141,11 @@ async function processEntries(
   });
 
   const folders = buildFolderTree(tracks);
-  // Apply discovered folder covers even on folders with tracks that had different/no embedded art
+  // Apply discovered folder covers strictly to leaf folders (never folders with subfolders)
   for (const [folderPath, coverUrl] of folderCovers.entries()) {
-    if (folders[folderPath] && !folders[folderPath].coverUrl) {
-      folders[folderPath].coverUrl = coverUrl;
+    const node = folders[folderPath];
+    if (node && node.subfolders.length === 0) {
+      node.coverUrl = coverUrl;
     }
   }
   if (folders['']) {

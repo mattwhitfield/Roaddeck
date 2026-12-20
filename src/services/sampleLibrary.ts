@@ -1,5 +1,6 @@
 import { FolderNode, SampleSynthConfig, TrackItem } from '../types/audio';
 import { naturalCompare } from '../utils/format';
+import { getDeterministicCoverForFolder } from '../utils/coverArtPack';
 
 const ART_NIGHT_HIGHWAY = '/src/assets/images/album_night_highway_1797704527033.jpg';
 const ART_ALPINE_MORNING = '/src/assets/images/album_alpine_morning_1797704529794.jpg';
@@ -534,6 +535,118 @@ export function buildSampleLibrary(): {
         durationSec: 52,
       },
     },
+
+    // Music / Lo-Fi Commute (no embedded/folder JPG -> showcases deterministic cover art)
+    {
+      id: 'sample-lc-01',
+      title: 'Suburban Rail',
+      artist: 'Juno Park',
+      album: 'Lo-Fi Commute',
+      trackNumber: 1,
+      year: '2026',
+      duration: 58,
+      format: 'MP3',
+      fileSize: 5900000,
+      path: 'Music/Lo-Fi Commute/01 Suburban Rail.mp3',
+      folderPath: 'Music/Lo-Fi Commute',
+      fileName: '01 Suburban Rail.mp3',
+      source: 'sample',
+      synth: {
+        bpm: 80,
+        baseFreq: 196.0,
+        chords: [
+          [0, 3, 7, 10],
+          [5, 8, 12, 15],
+          [-2, 2, 5, 10],
+          [-4, 0, 3, 7],
+        ],
+        mood: 'vinyl',
+        durationSec: 58,
+      },
+    },
+    {
+      id: 'sample-lc-02',
+      title: 'Overcast Window',
+      artist: 'Juno Park',
+      album: 'Lo-Fi Commute',
+      trackNumber: 2,
+      year: '2026',
+      duration: 54,
+      format: 'MP3',
+      fileSize: 5400000,
+      path: 'Music/Lo-Fi Commute/02 Overcast Window.mp3',
+      folderPath: 'Music/Lo-Fi Commute',
+      fileName: '02 Overcast Window.mp3',
+      source: 'sample',
+      synth: {
+        bpm: 74,
+        baseFreq: 164.81,
+        chords: [
+          [0, 4, 7, 11],
+          [-3, 0, 4, 7],
+          [2, 5, 9, 12],
+          [-5, -1, 2, 7],
+        ],
+        mood: 'warm',
+        durationSec: 54,
+      },
+    },
+
+    // Music / Sunday Acoustics (no embedded/folder JPG -> showcases deterministic cover art)
+    {
+      id: 'sample-sa-01',
+      title: 'Porch Light Waltz',
+      artist: 'Theo Mercer',
+      album: 'Sunday Acoustics',
+      trackNumber: 1,
+      year: '2025',
+      duration: 62,
+      format: 'FLAC',
+      fileSize: 22100000,
+      path: 'Music/Sunday Acoustics/01 Porch Light Waltz.flac',
+      folderPath: 'Music/Sunday Acoustics',
+      fileName: '01 Porch Light Waltz.flac',
+      source: 'sample',
+      synth: {
+        bpm: 84,
+        baseFreq: 220.0,
+        chords: [
+          [0, 4, 7, 9],
+          [5, 9, 12, 16],
+          [-3, 0, 4, 7],
+          [-5, -1, 2, 7],
+        ],
+        mood: 'bright',
+        durationSec: 62,
+      },
+    },
+    {
+      id: 'sample-sa-02',
+      title: 'Quiet Cedar Room',
+      artist: 'Theo Mercer',
+      album: 'Sunday Acoustics',
+      trackNumber: 2,
+      year: '2025',
+      duration: 60,
+      format: 'FLAC',
+      fileSize: 21400000,
+      path: 'Music/Sunday Acoustics/02 Quiet Cedar Room.flac',
+      folderPath: 'Music/Sunday Acoustics',
+      fileName: '02 Quiet Cedar Room.flac',
+      source: 'sample',
+      synth: {
+        bpm: 72,
+        baseFreq: 174.61,
+        chords: [
+          [0, 4, 7, 11],
+          [-5, -1, 2, 7],
+          [-3, 0, 4, 7],
+          [0, 4, 7, 14],
+        ],
+        mood: 'ambient',
+        durationSec: 60,
+      },
+    },
   ];
 
   const folders = buildFolderTree(tracks);
@@ -587,19 +700,16 @@ export function buildFolderTree(tracks: TrackItem[]): Record<string, FolderNode>
     }
   }
 
-  // Propagate cover art upward to parent folders that lack direct cover art
-  const allPaths = Object.keys(folders).sort((a, b) => b.length - a.length);
-  for (const p of allPaths) {
-    const node = folders[p];
+  // Folders that contain subfolders MUST show the folder-waveform icon (never borrow child art).
+  // Leaf folders missing cover art receive a deterministic preset from the 20-image pack.
+  for (const node of Object.values(folders)) {
     node.subfolders.sort((a, b) => naturalCompare(folders[a].name, folders[b].name));
-    if (!node.coverUrl) {
-      for (const sub of node.subfolders) {
-        if (folders[sub]?.coverUrl) {
-          node.coverUrl = folders[sub].coverUrl;
-          node.cropCover = folders[sub].cropCover;
-          break;
-        }
-      }
+    if (node.subfolders.length > 0) {
+      node.coverUrl = undefined;
+      node.cropCover = false;
+    } else if (!node.coverUrl && node.trackIds.length > 0) {
+      node.coverUrl = getDeterministicCoverForFolder(node.path).url;
+      node.cropCover = false;
     }
   }
 

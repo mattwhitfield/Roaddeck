@@ -69,7 +69,7 @@ export function QueueView({
         <button
           type="button"
           onClick={onOpenFolders}
-          className="min-h-[48px] px-6 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] font-semibold text-sm cursor-pointer"
+          className="min-h-[48px] px-6 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] font-semibold text-sm cursor-pointer"
         >
           Browse Folders
         </button>
@@ -128,7 +128,7 @@ export function QueueView({
             <button
               type="button"
               onClick={onOpenNowPlaying}
-              className="w-full text-left p-4 rounded-2xl bg-[#E8922D]/12 dark:bg-[#E8922D]/12 border border-[#E8922D]/30 flex items-center gap-4 cursor-pointer hover:bg-[#E8922D]/16 transition-colors"
+              className="w-full text-left p-4 rounded-2xl bg-[var(--rd-accent-soft)] border border-[var(--rd-accent-border)] flex items-center gap-4 cursor-pointer hover:bg-[var(--rd-accent-soft-strong)] transition-colors"
             >
               <AlbumArtwork
                 src={currentTrack.artworkUrl}
@@ -148,7 +148,7 @@ export function QueueView({
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-xs font-medium text-[#B86812] dark:text-[#F4AE5A]">
+                <div className="text-xs font-medium text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)]">
                   {isPlaying ? 'Playing' : 'Paused'}
                 </div>
                 <div className="text-xs sm:text-sm font-mono tabular-nums text-[#5C6673] dark:text-[#96A0AC]">
@@ -206,7 +206,7 @@ export function QueueView({
                     }}
                     className={`min-h-[68px] px-2.5 sm:px-4 py-2 flex items-center gap-2 sm:gap-3 transition-colors ${
                       isDragOver
-                        ? 'bg-[#E8922D]/18'
+                        ? 'bg-[var(--rd-accent-soft-strong)]'
                         : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.03]'
                     }`}
                   >

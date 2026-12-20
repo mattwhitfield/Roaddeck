@@ -1,4 +1,5 @@
 import {
+  Check,
   FolderOpen,
   HardDrive,
   Moon,
@@ -14,6 +15,12 @@ import {
   SavedPlaybackState,
   ThemePreference,
 } from '../types/audio';
+import {
+  ACCENT_PRESETS,
+  AccentSelection,
+  DEFAULT_ACCENT_HEX,
+  DEFAULT_ACCENT_ID,
+} from '../utils/accent';
 import { formatRelativeTime, formatTime } from '../utils/format';
 import { AlbumArtwork } from './AlbumArtwork';
 
@@ -29,6 +36,7 @@ interface StorageViewProps {
   isScanning: boolean;
   scanProgress: { scanned: number; total: number; currentFile: string } | null;
   theme: ThemePreference;
+  accent: AccentSelection;
   onOpenLocalPicker: () => void;
   onReconnectSavedHandle: () => void;
   onUseSampleLibrary: () => void;
@@ -36,6 +44,7 @@ interface StorageViewProps {
   onResumePlayback: () => void;
   onClearSavedResume: () => void;
   onThemeChange: (theme: ThemePreference) => void;
+  onAccentChange: (accent: AccentSelection) => void;
 }
 
 export function StorageView({
@@ -50,6 +59,7 @@ export function StorageView({
   isScanning,
   scanProgress,
   theme,
+  accent,
   onOpenLocalPicker,
   onReconnectSavedHandle,
   onUseSampleLibrary,
@@ -57,6 +67,7 @@ export function StorageView({
   onResumePlayback,
   onClearSavedResume,
   onThemeChange,
+  onAccentChange,
 }: StorageViewProps) {
   return (
     <div className="h-full overflow-y-auto cockpit-scroll">
@@ -79,7 +90,7 @@ export function StorageView({
           <div className="rounded-2xl bg-white dark:bg-[#14171D] border border-black/8 dark:border-white/8 p-5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
               <div className="flex items-start gap-4 min-w-0">
-                <div className="w-14 h-14 rounded-2xl bg-[#E8922D]/14 text-[#C87619] dark:text-[#F2A64B] flex items-center justify-center shrink-0">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--rd-accent-soft)] text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] flex items-center justify-center shrink-0">
                   <HardDrive size={26} />
                 </div>
                 <div className="min-w-0">
@@ -109,7 +120,7 @@ export function StorageView({
                   type="button"
                   onClick={onOpenLocalPicker}
                   disabled={isScanning}
-                  className="min-h-[48px] px-5 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] disabled:opacity-60 text-[#11151B] font-semibold text-sm flex items-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-[48px] px-5 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] disabled:opacity-60 text-[var(--rd-accent-text)] font-semibold text-sm flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <FolderOpen size={18} />
                   {isScanning ? 'Scanning…' : 'Select Local Folder'}
@@ -139,7 +150,7 @@ export function StorageView({
                 </div>
                 <div className="h-2 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-[#E8922D] transition-all duration-150"
+                    className="h-full bg-[var(--rd-accent)] transition-all duration-150"
                     style={{
                       width: `${Math.round(
                         (scanProgress.scanned / Math.max(1, scanProgress.total)) * 100
@@ -218,7 +229,7 @@ export function StorageView({
                   <button
                     type="button"
                     onClick={onResumePlayback}
-                    className="min-h-[46px] px-5 rounded-xl bg-[#E8922D] hover:bg-[#D9821E] text-[#11151B] font-semibold text-sm flex items-center gap-2 cursor-pointer transition-colors"
+                    className="min-h-[46px] px-5 rounded-xl bg-[var(--rd-accent)] hover:bg-[var(--rd-accent-hover)] text-[var(--rd-accent-text)] font-semibold text-sm flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <Play size={16} fill="currentColor" />
                     Resume Now
@@ -281,6 +292,118 @@ export function StorageView({
               </button>
             ))}
           </div>
+        </section>
+        {/* Accent Color Preference */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#5C6673] dark:text-[#8E98A6]">
+              Accent Color
+            </h2>
+            {accent.hex !== DEFAULT_ACCENT_HEX && (
+              <button
+                type="button"
+                onClick={() =>
+                  onAccentChange({ id: DEFAULT_ACCENT_ID, hex: DEFAULT_ACCENT_HEX })
+                }
+                className="text-xs font-semibold text-[var(--rd-accent-ink-light)] dark:text-[var(--rd-accent-ink-dark)] hover:underline cursor-pointer"
+              >
+                Reset to icon color
+              </button>
+            )}
+          </div>
+          <div className="rounded-2xl bg-white dark:bg-[#14171D] border border-black/8 dark:border-white/8 p-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {ACCENT_PRESETS.map((preset) => {
+                const isSelected = accent.id === preset.id || accent.hex === preset.hex;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onAccentChange({ id: preset.id, hex: preset.hex })}
+                    aria-pressed={isSelected}
+                    className={`min-h-[52px] px-3.5 rounded-xl border flex items-center gap-3 text-left cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[var(--rd-accent)] ${
+                      isSelected
+                        ? 'border-[var(--rd-accent)] bg-[var(--rd-accent-soft)]'
+                        : 'border-black/8 dark:border-white/8 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span
+                      className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center shadow-inner"
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      {isSelected && (
+                        <Check
+                          size={15}
+                          strokeWidth={2.75}
+                          className={
+                            preset.id === 'amber' || preset.id === 'coral' || preset.id === 'emerald' || preset.id === 'ice'
+                              ? 'text-[#11151B]'
+                              : 'text-white'
+                          }
+                        />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[#11151B] dark:text-[#F4F6F8] truncate">
+                        {preset.label}
+                      </span>
+                      {preset.isDefault && (
+                        <span className="block text-[11px] text-[#6B7583] dark:text-[#8E98A6]">
+                          Default
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Custom color picker */}
+              <label
+                className={`min-h-[52px] px-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
+                  accent.id === 'custom'
+                    ? 'border-[var(--rd-accent)] bg-[var(--rd-accent-soft)]'
+                    : 'border-black/8 dark:border-white/8 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                }`}
+              >
+                <span
+                  className="w-7 h-7 rounded-full shrink-0 border border-black/15 dark:border-white/20 overflow-hidden relative"
+                  style={{
+                    backgroundColor:
+                      accent.id === 'custom' ? accent.hex : undefined,
+                    backgroundImage:
+                      accent.id === 'custom'
+                        ? undefined
+                        : 'conic-gradient(#018AFD, #10B981, #E8922D, #F97352, #8B7AF5, #018AFD)',
+                  }}
+                >
+                  <input
+                    type="color"
+                    aria-label="Choose custom accent color"
+                    value={accent.hex}
+                    onChange={(e) =>
+                      onAccentChange({
+                        id: 'custom',
+                        hex: e.target.value.toUpperCase(),
+                      })
+                    }
+                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-[#11151B] dark:text-[#F4F6F8] truncate">
+                    Custom
+                  </span>
+                  <span className="block text-[11px] font-mono text-[#6B7583] dark:text-[#8E98A6]">
+                    {accent.hex}
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <p className="text-xs sm:text-sm text-[#6B7583] dark:text-[#8E98A6]">
+            Defaults to the app icon blue (#018AFD) and applies immediately across controls,
+            progress bars, and active highlights.
+          </p>
         </section>
       </div>
     </div>

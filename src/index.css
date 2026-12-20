@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --rd-accent: #018AFD;
+  --rd-accent-hover: #0172D4;
+  --rd-accent-text: #FFFFFF;
+  --rd-accent-ink-light: #0167C2;
+  --rd-accent-ink-dark: #48A9FF;
+  --rd-accent-soft: rgba(1, 138, 253, 0.14);
+  --rd-accent-soft-strong: rgba(1, 138, 253, 0.22);
+  --rd-accent-border: rgba(1, 138, 253, 0.36);
+  --rd-accent-glow: rgba(1, 138, 253, 0.28);
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -40,7 +52,7 @@
 }
 
 .cockpit-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(232, 146, 45, 0.55);
+  background: var(--rd-accent-border);
 }
 
 /* Touch-friendly range inputs for playback scrubbing & volume */
@@ -52,7 +64,7 @@ input[type="range"].aaos-slider {
 }
 
 input[type="range"].aaos-slider:focus-visible {
-  outline: 2px solid #E8922D;
+  outline: 2px solid var(--rd-accent);
   outline-offset: 4px;
   border-radius: 8px;
 }
@@ -68,7 +80,7 @@ input[type="range"].aaos-slider::-webkit-slider-thumb {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: #E8922D;
+  background: var(--rd-accent);
   border: 3px solid #FFFFFF;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   margin-top: -7px;
@@ -93,7 +105,7 @@ input[type="range"].aaos-slider::-moz-range-thumb {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  background: #E8922D;
+  background: var(--rd-accent);
   border: 3px solid #FFFFFF;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);

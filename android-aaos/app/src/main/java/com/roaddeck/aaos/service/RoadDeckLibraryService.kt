@@ -22,6 +22,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.roaddeck.aaos.data.AccentPalette
 import com.roaddeck.aaos.data.AudioTrack
 import com.roaddeck.aaos.data.FolderMediaRepository
 import com.roaddeck.aaos.data.PlaybackStateStore
@@ -187,9 +188,10 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .setIsPlayable(false)
             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
 
-        repository.loadUriArtworkBytes(node.coverUri)?.let { bytes ->
-            metadataBuilder.setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-        }
+        val accentInt = AccentPalette.byId(stateStore.getAccentColorId()).colorInt
+        val overrides = stateStore.getAllFolderCoverOverrides()
+        val artBytes = repository.loadFolderArtworkBytes(node, accentInt, overrides)
+        metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
 
         return MediaItem.Builder()
             .setMediaId(node.folderId)
@@ -223,9 +225,9 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
 
         if (includeArtwork) {
-            repository.loadArtworkBytes(track)?.let { bytes ->
-                metadataBuilder.setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-            }
+            val overrides = stateStore.getAllFolderCoverOverrides()
+            val artBytes = repository.loadArtworkBytes(track, overrides)
+            metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
         }
 
         return MediaItem.Builder()
