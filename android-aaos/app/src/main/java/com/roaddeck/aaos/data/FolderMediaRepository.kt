@@ -267,13 +267,17 @@ class FolderMediaRepository(private val context: Context) {
         coverOverrides: Map<String, String> = emptyMap()
     ): ByteArray {
         resolveOverrideBytes(coverOverrides[track.folderPath])?.let { return it }
+        val retriever = MediaMetadataRetriever()
         val embedded = try {
-            MediaMetadataRetriever().use { retriever ->
-                retriever.setDataSource(context, track.contentUri)
-                retriever.embeddedPicture
-            }
+            retriever.setDataSource(context, track.contentUri)
+            retriever.embeddedPicture
         } catch (_: Exception) {
             null
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
         }
         if (embedded != null) return shrinkImageIfNeeded(embedded)
         loadUriArtworkBytes(track.folderCoverUri)?.let { return it }

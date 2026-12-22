@@ -17,10 +17,10 @@ No Google Cloud project, API keys, Firebase, or AI subscription are required.
 ## Build & Publish to Google Play
 
 1. Install **Android Studio** on your computer (with JDK 17 and Android SDK 35).
-2. Open the **`android-aaos/`** folder in Android Studio and let Gradle sync.
-3. To test locally: create an **Automotive** AVD (Android Automotive with Google Play / API 33–35) in Device Manager and press **Run**.
-4. To publish to Google Play:
+2. Choose **File → Open** and select the **`android-aaos/`** subfolder specifically — **not** the top-level repository folder (the root folder holds the web preview).
+3. Wait for **Gradle Sync** to finish (click **Sync Project with Gradle Files** if it doesn't start automatically). This project includes `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.10.2) and a shared **`app`** run configuration in `.run/app.run.xml`.
+4. To test locally: create an **Automotive** AVD (Android Automotive with Google Play / API 33–35) in Device Manager, select the **`app`** run configuration, and press **Run**.
+5. To publish to Google Play:
    - Replace `applicationId "com.roaddeck.aaos"` in `app/build.gradle.kts` with your own unique package name.
-   - Add your launcher icon (`ic_launcher`) in `res/mipmap-*`.
    - Go to **Build → Generate Signed App Bundle / APK → Android App Bundle (.aab)**.
    - In Google Play Console, enable the **Android Automotive OS** form factor under *Release → Setup → Form factors* and upload the signed `.aab`.
