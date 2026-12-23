@@ -1,282 +1,848 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/rd_bg"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <!-- Top Header Bar matching RoadDeck web preview (HeaderBar.tsx) -->
+    <FrameLayout
+        android:id="@+id/headerBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="36dp"
-        android:paddingTop="32dp"
-        android:paddingEnd="36dp"
-        android:paddingBottom="36dp">
+        android:layout_height="68dp"
+        android:background="@color/rd_header_bg"
+        android:clipChildren="true"
+        android:clipToPadding="true">
 
-        <Button
-            android:id="@+id/btnBackToPlayer"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="56dp"
-            android:text="@string/btn_back_to_player"
-            android:textAllCaps="false"
-            android:textSize="17sp" />
-
-        <!-- Title Bar with oversized low-opacity app icon background -->
-        <FrameLayout
+        <!-- Oversized transparent-background icon watermark -->
+        <ImageView
+            android:id="@+id/imgHeaderMark"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipChildren="true"
-            android:clipToPadding="true">
+            android:layout_height="220dp"
+            android:layout_gravity="center"
+            android:alpha="@dimen/rd_header_mark_alpha"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_header_mark" />
 
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="120dp"
-                android:layout_gravity="center"
-                android:alpha="0.075"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_header_mark" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+            <!-- Zone 1: App icon + RoadDeck wordmark -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="12dp"
+                app:cardCornerRadius="9dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rd_border"
+                app:strokeWidth="1dp">
 
                 <ImageView
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="14dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:contentDescription="@string/app_name"
                     android:scaleType="centerCrop"
                     android:src="@mipmap/ic_launcher" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.02"
+                android:text="@string/app_name"
+                android:textColor="@color/rd_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <!-- Zone 2: Active Settings tab with bottom accent underline -->
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="32dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/app_name"
+                    android:layout_gravity="center_vertical"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="Storage &amp; Settings"
                     android:textColor="@color/rd_text_primary"
-                    android:textSize="32sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
 
-        <TextView
+                <View
+                    android:id="@+id/viewHeaderAccentBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="3dp"
+                    android:layout_gravity="bottom"
+                    android:background="@color/rd_accent" />
+            </FrameLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Zone 3: Back to AAOS Media Center -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackToPlayer"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:backgroundTint="@color/rd_control_bg"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="20dp"
+                android:text="@string/btn_back_to_player"
+                android:textAllCaps="false"
+                android:textColor="@color/rd_text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_arrow_back"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/rd_text_primary" />
+        </LinearLayout>
+
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/setup_subtitle"
-            android:textColor="@color/rd_text_secondary"
-            android:textSize="18sp" />
+            android:layout_height="1dp"
+            android:layout_gravity="bottom"
+            android:background="@color/rd_border" />
+    </FrameLayout>
 
-        <!-- Storage Card -->
+    <!-- Scrollable cockpit content -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@color/rd_surface"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:paddingStart="32dp"
+            android:paddingTop="28dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="36dp">
 
+            <!-- Page Heading -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.02"
+                android:text="@string/page_heading_storage"
+                android:textColor="@color/rd_text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/setup_subtitle"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="15sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="28dp"
+                android:background="@color/rd_divider" />
+
+            <!-- Section: Music Source -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Internal Storage Folder"
+                android:layout_marginBottom="12dp"
+                android:text="Music Source"
                 android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/txtFolderStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/status_no_folder"
-                android:textColor="@color/rd_text_primary"
-                android:textSize="20sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
-
-            <ProgressBar
-                android:id="@+id/scanProgress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="14dp"
-                android:indeterminate="true"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/txtScanStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/scan_idle"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_rd_card"
+                android:orientation="vertical"
+                android:padding="22dp">
 
-                <Button
-                    android:id="@+id/btnChooseFolder"
-                    android:layout_width="wrap_content"
-                    android:layout_height="64dp"
-                    android:backgroundTint="@color/rd_accent"
-                    android:paddingStart="28dp"
-                    android:paddingEnd="28dp"
-                    android:text="@string/btn_choose_folder"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rd_accent_text"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnRescan"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    <FrameLayout
+                        android:id="@+id/badgeSourceIcon"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@drawable/bg_rd_icon_badge">
+
+                        <ImageView
+                            android:id="@+id/imgSourceIcon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_hard_drive"
+                            app:tint="@color/rd_accent_ink" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/txtFolderStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/status_no_folder"
+                            android:textColor="@color/rd_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtFolderMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/status_no_folder_detail"
+                            android:textColor="@color/rd_text_secondary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/scanProgress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="16dp"
+                    android:indeterminate="true"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/txtScanStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/scan_idle"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChooseFolder"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:backgroundTint="@color/rd_accent"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="22dp"
+                        android:paddingEnd="24dp"
+                        android:text="@string/btn_choose_folder"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rd_accent_text"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_folder_open"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/rd_accent_text" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRescan"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="12dp"
+                        android:backgroundTint="@color/rd_control_bg"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="22dp"
+                        android:text="@string/btn_rescan"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rd_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_refresh"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/rd_text_primary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="28dp"
+                android:text="@string/format_hint"
+                android:textColor="@color/rd_text_muted"
+                android:textSize="13sp" />
+
+            <!-- Section: Last Saved Position -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="Last Saved Position"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="28dp"
+                android:background="@drawable/bg_rd_card"
+                android:orientation="vertical"
+                android:padding="22dp">
+
+                <LinearLayout
+                    android:id="@+id/layoutResumeContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_marginEnd="16dp"
+                        app:cardBackgroundColor="@color/rd_art_placeholder"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/rd_border"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/imgResumePlaceholder"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:alpha="0.45"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_disc"
+                            app:tint="@color/rd_text_secondary" />
+
+                        <ImageView
+                            android:id="@+id/imgResumeArt"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Saved track artwork"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/txtResumeTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="No saved track yet"
+                            android:textColor="@color/rd_text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/txtResumeSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/rd_text_secondary"
+                            android:textSize="14sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/txtResumeStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="monospace"
+                            android:text="@string/status_no_resume"
+                            android:textColor="@color/rd_text_muted"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/dividerResumeActions"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@color/rd_divider" />
+
+                <LinearLayout
+                    android:id="@+id/layoutResumeActions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResumeNow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="12dp"
+                        android:backgroundTint="@color/rd_accent"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="22dp"
+                        android:text="@string/btn_resume_now"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rd_accent_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_play"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/rd_accent_text" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPauseAndSave"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="12dp"
+                        android:backgroundTint="@color/rd_control_bg"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="20dp"
+                        android:text="@string/btn_pause_save"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rd_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_pause"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/rd_text_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnClearResume"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/btn_clear_resume"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rd_text_secondary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_trash"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/rd_text_secondary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Section: Cabin Display Theme -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="Cabin Display Theme"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="28dp"
+                android:background="@drawable/bg_rd_segmented"
+                android:orientation="horizontal"
+                android:padding="6dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnThemeNight"
+                    style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="64dp"
-                    android:layout_marginStart="16dp"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp"
-                    android:text="@string/btn_rescan"
+                    android:layout_height="46dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="22dp"
+                    android:text="@string/theme_night"
                     android:textAllCaps="false"
                     android:textColor="@color/rd_text_primary"
-                    android:textSize="18sp" />
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_moon"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/rd_text_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnThemeDay"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="22dp"
+                    android:text="@string/theme_day"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_sun"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/rd_text_secondary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnThemeAuto"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="22dp"
+                    android:text="@string/theme_auto"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_refresh"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/rd_text_secondary" />
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Resume Snapshot Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@color/rd_surface"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Saved Resume Position"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/txtResumeStatus"
+            <!-- Section: Accent Color -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/status_no_resume"
-                android:textColor="@color/rd_text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnClearResume"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="60dp"
-                android:layout_marginTop="16dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="@string/btn_clear_resume"
-                android:textAllCaps="false"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="17sp" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Accent Color"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-        <!-- Accent Color Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@color/rd_surface"
-            android:orientation="vertical"
-            android:padding="24dp">
+                <TextView
+                    android:id="@+id/btnResetAccent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:text="Reset to icon color"
+                    android:textColor="@color/rd_accent_ink"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Accent Color"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/txtAccentStatus"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Icon Blue (Default)"
-                android:textColor="@color/rd_text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_rd_card"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:scrollbars="none">
+                <TextView
+                    android:id="@+id/txtAccentStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:text="Icon Blue (Default · #018AFD)"
+                    android:textColor="@color/rd_accent_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:id="@+id/accentOptionsContainer"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-        </LinearLayout>
-
-        <!-- Folder Cover Art Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@color/rd_surface"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Folder Cover Art"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
+                    android:orientation="vertical" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Folders with subfolders always show the folder-waveform icon. Music folders without artwork get a deterministic cover from 20 built-in designs — or pick a custom cover for any folder."
-                android:textColor="@color/rd_text_primary"
-                android:textSize="16sp" />
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="28dp"
+                android:text="@string/accent_hint"
+                android:textColor="@color/rd_text_muted"
+                android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btnManageFolderArt"
-                style="@style/Widget.Material3.Button.TonalButton"
+            <!-- Section: Folder Cover Art -->
+            <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="60dp"
-                android:layout_marginTop="16dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:text="Choose Folder Cover Art"
-                android:textAllCaps="false"
-                android:textColor="@color/rd_text_primary"
-                android:textSize="17sp" />
-        </LinearLayout>
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="Folder Cover Art"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-        <TextView
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_rd_card"
+                android:orientation="vertical"
+                android:padding="22dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cover_art_desc"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="14sp" />
+
+                <HorizontalScrollView
+                    android:id="@+id/folderArtPreviewScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/folderArtPreviewContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnManageFolderArt"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="18dp"
+                    android:backgroundTint="@color/rd_control_bg"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="22dp"
+                    android:text="Choose Folder Cover Art"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rd_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_image_plus"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/rd_text_primary" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Once your folder is selected, AAOS Media Center uses RoadDeck to browse folders, play or queue entire folders, display artwork, and automatically resume on your next drive."
+                android:textColor="@color/rd_text_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Persistent compact Mini Player Bar matching web preview (MiniPlayerBar.tsx) -->
+    <LinearLayout
+        android:id="@+id/layoutMiniPlayer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/rd_mini_bg"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Once selected, open the Media app on your dashboard to browse by folder, play an entire folder, add songs or folders to the play queue, view embedded or cover.jpg album art, and automatically resume on the next ignition cycle."
-            android:textColor="@color/rd_text_secondary"
-            android:textSize="16sp" />
+            android:layout_height="1dp"
+            android:background="@color/rd_border" />
+
+        <!-- Top-edge progress line -->
+        <FrameLayout
+            android:id="@+id/miniProgressTrack"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:background="@color/rd_progress_track">
+
+            <View
+                android:id="@+id/miniProgressFill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="@color/rd_accent" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="14dp"
+                app:cardBackgroundColor="@color/rd_art_placeholder"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rd_border"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:id="@+id/imgMiniPlaceholder"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:alpha="0.45"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_disc"
+                    app:tint="@color/rd_text_secondary" />
+
+                <ImageView
+                    android:id="@+id/imgMiniArt"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Now playing artwork"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingEnd="12dp">
+
+                <TextView
+                    android:id="@+id/txtMiniTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/rd_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtMiniSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:maxLines="1"
+                    android:textColor="@color/rd_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnMiniPrev"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Previous track"
+                android:padding="12dp"
+                android:src="@drawable/ic_skip_prev"
+                app:tint="@color/rd_text_primary" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnMiniPlayPause"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/rd_accent"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp">
+
+                <ImageView
+                    android:id="@+id/imgMiniPlayPause"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Play or pause"
+                    android:src="@drawable/ic_play"
+                    app:tint="@color/rd_accent_text" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <ImageButton
+                android:id="@+id/btnMiniNext"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Next track"
+                android:padding="12dp"
+                android:src="@drawable/ic_skip_next"
+                app:tint="@color/rd_text_primary" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

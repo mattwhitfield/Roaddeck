@@ -1,12 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="rd_bg">#0B0D10</color>
-    <color name="rd_surface">#14171D</color>
-    <color name="rd_surface_elevated">#1E232B</color>
-    <color name="rd_text_primary">#F4F6F8</color>
-    <color name="rd_text_secondary">#96A0AC</color>
+    <!-- Day mode cockpit palette matching the RoadDeck web preview -->
+    <color name="rd_bg">#F3F4F6</color>
+    <color name="rd_header_bg">#FFFFFF</color>
+    <color name="rd_surface">#FFFFFF</color>
+    <color name="rd_surface_elevated">#F1F3F5</color>
+    <color name="rd_mini_bg">#FFFFFF</color>
+    <color name="rd_control_bg">#E8ECF1</color>
+    <color name="rd_control_bg_hover">#DCE2E9</color>
+    <color name="rd_segmented_bg">#E6EAF0</color>
+    <color name="rd_segmented_active">#FFFFFF</color>
+
+    <color name="rd_text_primary">#11151B</color>
+    <color name="rd_text_secondary">#5C6673</color>
+    <color name="rd_text_muted">#6B7583</color>
+
+    <color name="rd_border">#E1E5EA</color>
+    <color name="rd_divider">#E6E9EE</color>
+    <color name="rd_progress_track">#DEE3EA</color>
+
     <!-- Defaults to the exact electric blue of the RoadDeck app icon -->
     <color name="rd_accent">#018AFD</color>
     <color name="rd_accent_text">#FFFFFF</color>
-    <color name="rd_divider">#1F252E</color>
+    <color name="rd_accent_ink">#0167C2</color>
+    <color name="rd_accent_soft">#24018AFD</color>
+
+    <color name="rd_danger">#DC2626</color>
+    <color name="rd_danger_bg">#1FDC2626</color>
+    <color name="rd_art_placeholder">#E6EBF1</color>
+    <color name="rd_icon_navy">#07213E</color>
+
+    <!-- Subtle header watermark opacity matching Day mode preview (0.105) -->
+    <item name="rd_header_mark_alpha" format="float" type="dimen">0.105</item>
 </resources>

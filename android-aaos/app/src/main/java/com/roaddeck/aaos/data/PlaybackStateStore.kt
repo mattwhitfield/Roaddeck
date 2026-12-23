@@ -21,6 +21,19 @@ class PlaybackStateStore(context: Context) {
     fun getAccentColorId(): String =
         prefs.getString(KEY_ACCENT_COLOR_ID, AccentPalette.DEFAULT_ID) ?: AccentPalette.DEFAULT_ID
 
+    fun saveCustomAccentHex(hex: String) {
+        prefs.edit().putString(KEY_ACCENT_CUSTOM_HEX, hex).apply()
+    }
+
+    fun getCustomAccentHex(): String? = prefs.getString(KEY_ACCENT_CUSTOM_HEX, null)
+
+    fun saveThemeMode(mode: String) {
+        prefs.edit().putString(KEY_THEME_MODE, mode).apply()
+    }
+
+    fun getThemeMode(): String =
+        prefs.getString(KEY_THEME_MODE, THEME_NIGHT) ?: THEME_NIGHT
+
     fun saveFolderCoverOverride(folderPath: String, value: String?) {
         val current = getAllFolderCoverOverrides().toMutableMap()
         if (value.isNullOrBlank()) {
@@ -113,6 +126,12 @@ class PlaybackStateStore(context: Context) {
         private const val KEY_ROOT_TREE_URI = "root_tree_uri"
         private const val KEY_RESUME_JSON = "resume_state_json"
         private const val KEY_ACCENT_COLOR_ID = "accent_color_id"
+        private const val KEY_ACCENT_CUSTOM_HEX = "accent_custom_hex"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_FOLDER_COVER_OVERRIDES = "folder_cover_overrides_json"
+
+        const val THEME_NIGHT = "night"
+        const val THEME_DAY = "day"
+        const val THEME_AUTO = "auto"
     }
 }

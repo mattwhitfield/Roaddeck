@@ -329,7 +329,10 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .setIsPlayable(false)
             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
 
-        val accentInt = AccentPalette.byId(stateStore.getAccentColorId()).colorInt
+        val accentInt = AccentPalette.resolve(
+            stateStore.getAccentColorId(),
+            stateStore.getCustomAccentHex()
+        ).colorInt
         val overrides = stateStore.getAllFolderCoverOverrides()
         val artBytes = repository.loadFolderArtworkBytes(node, accentInt, overrides)
         metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
