@@ -1,7 +1,11 @@
 package com.roaddeck.aaos.service
 
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +14,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -30,9 +35,14 @@ import com.roaddeck.aaos.data.SavedResumeState
 import com.roaddeck.aaos.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @UnstableApi
 class RoadDeckLibraryService : MediaLibraryService() {
@@ -44,12 +54,51 @@ class RoadDeckLibraryService : MediaLibraryService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val scanMutex = Mutex()
+
+    @Volatile
+    private var initialScanJob: Job? = null
+
+    @Volatile
+    private var playbackResumptionTriggered = false
+
+    @Volatile
+    private var isDestroyed = false
+
+    private var isRestoringQueue = false
+    private var retryAttempt = 0
+    private var storageReceiverRegistered = false
+
+    private data class ResolvedQueue(val items: List<MediaItem>, val startIndex: Int)
 
     private val savePositionRunnable = object : Runnable {
         override fun run() {
             saveCurrentPlaybackState()
             if (::player.isInitialized && player.isPlaying) {
                 mainHandler.postDelayed(this, SAVE_INTERVAL_MS)
+            }
+        }
+    }
+
+    private val retryScanRunnable = Runnable {
+        if (!isDestroyed) {
+            triggerStorageScan(notifyOnChanges = true, allowAutoRetry = true)
+        }
+    }
+
+    private val mountRescanRunnable = Runnable {
+        if (!isDestroyed) {
+            retryAttempt = 0
+            triggerStorageScan(notifyOnChanges = true, allowAutoRetry = true)
+        }
+    }
+
+    private val storageMountReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            if (action == Intent.ACTION_MEDIA_MOUNTED || action == Intent.ACTION_MEDIA_SCANNER_FINISHED) {
+                mainHandler.removeCallbacks(mountRescanRunnable)
+                mainHandler.postDelayed(mountRescanRunnable, MOUNT_RESCAN_DEBOUNCE_MS)
             }
         }
     }
@@ -91,6 +140,20 @@ class RoadDeckLibraryService : MediaLibraryService() {
             ) {
                 saveCurrentPlaybackState()
             }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    saveCurrentPlaybackState()
+                }
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                saveCurrentPlaybackState()
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                saveCurrentPlaybackState()
+            }
         })
 
         val sessionActivityPendingIntent = PendingIntent.getActivity(
@@ -111,10 +174,8 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .setCustomLayout(ImmutableList.of(addCurrentFolderButton))
             .build()
 
-        scope.launch {
-            repository.scan(stateStore.getRootTreeUri())
-            mainHandler.post { restoreSavedQueueWithoutAutoplay() }
-        }
+        registerStorageReceiver()
+        initialScanJob = triggerStorageScan(notifyOnChanges = true, allowAutoRetry = true)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession =
@@ -128,7 +189,11 @@ class RoadDeckLibraryService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        isDestroyed = true
         mainHandler.removeCallbacks(savePositionRunnable)
+        mainHandler.removeCallbacks(retryScanRunnable)
+        mainHandler.removeCallbacks(mountRescanRunnable)
+        unregisterStorageReceiver()
         saveCurrentPlaybackState()
         mediaLibrarySession.release()
         player.release()
@@ -136,25 +201,101 @@ class RoadDeckLibraryService : MediaLibraryService() {
         super.onDestroy()
     }
 
+    private fun registerStorageReceiver() {
+        if (storageReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED)
+            addDataScheme("file")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(storageMountReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(storageMountReceiver, filter)
+        }
+        storageReceiverRegistered = true
+    }
+
+    private fun unregisterStorageReceiver() {
+        if (!storageReceiverRegistered) return
+        try {
+            unregisterReceiver(storageMountReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
+        storageReceiverRegistered = false
+    }
+
+    private suspend fun performScan(): Pair<Int, Int> = scanMutex.withLock {
+        repository.scan(stateStore.getRootTreeUri())
+    }
+
+    private fun needsStorageRetry(trackCount: Int): Boolean {
+        if (trackCount == 0) return true
+        val saved = stateStore.loadResumeState() ?: return false
+        if (saved.queueMediaIds.isEmpty()) return false
+        return saved.queueMediaIds.none { repository.getTrack(it) != null }
+    }
+
+    private fun scheduleStorageRetry() {
+        if (isDestroyed || retryAttempt >= STORAGE_RETRY_DELAYS_MS.size) return
+        val delayMs = STORAGE_RETRY_DELAYS_MS[retryAttempt++]
+        mainHandler.removeCallbacks(retryScanRunnable)
+        mainHandler.postDelayed(retryScanRunnable, delayMs)
+    }
+
+    private fun triggerStorageScan(notifyOnChanges: Boolean, allowAutoRetry: Boolean): Job =
+        scope.launch {
+            val (_, trackCount) = performScan()
+            val shouldRetry = allowAutoRetry && needsStorageRetry(trackCount)
+            mainHandler.post {
+                if (isDestroyed) return@post
+                if (notifyOnChanges && trackCount > 0) {
+                    mediaLibrarySession.notifyChildrenChanged(
+                        FolderMediaRepository.ROOT_ID,
+                        Int.MAX_VALUE,
+                        null
+                    )
+                }
+                restoreSavedQueueWithoutAutoplay()
+                if (shouldRetry) {
+                    scheduleStorageRetry()
+                } else {
+                    retryAttempt = 0
+                }
+            }
+        }
+
+    private fun resolveSavedQueue(saved: SavedResumeState): ResolvedQueue? {
+        val resolvedTracks = saved.queueMediaIds.mapNotNull { id -> repository.getTrack(id) }
+        if (resolvedTracks.isEmpty()) return null
+        val items = resolvedTracks.map { buildPlayableMediaItem(it, includeArtwork = true) }
+        val matchedIndex = saved.currentMediaId?.let { currentId ->
+            resolvedTracks.indexOfFirst { it.mediaId == currentId }.takeIf { it >= 0 }
+        }
+        val startIndex = matchedIndex ?: saved.queueIndex.coerceIn(0, items.lastIndex)
+        return ResolvedQueue(items, startIndex)
+    }
+
     private fun restoreSavedQueueWithoutAutoplay() {
+        if (player.mediaItemCount > 0 || player.playWhenReady || playbackResumptionTriggered) return
         val saved = stateStore.loadResumeState() ?: return
         if (saved.queueMediaIds.isEmpty()) return
 
-        val items = saved.queueMediaIds.mapNotNull { id ->
-            repository.getTrack(id)?.let { buildPlayableMediaItem(it, includeArtwork = true) }
+        val resolved = resolveSavedQueue(saved) ?: return
+        isRestoringQueue = true
+        try {
+            player.shuffleModeEnabled = saved.shuffleEnabled
+            player.repeatMode = saved.repeatMode
+            player.setMediaItems(resolved.items, resolved.startIndex, saved.positionMs)
+            player.prepare()
+            player.playWhenReady = false
+        } finally {
+            isRestoringQueue = false
         }
-        if (items.isEmpty()) return
-
-        val safeIndex = saved.queueIndex.coerceIn(0, items.lastIndex)
-        player.shuffleModeEnabled = saved.shuffleEnabled
-        player.repeatMode = saved.repeatMode
-        player.setMediaItems(items, safeIndex, saved.positionMs)
-        player.prepare()
-        player.playWhenReady = false
     }
 
     private fun saveCurrentPlaybackState() {
-        if (!::player.isInitialized || player.mediaItemCount == 0) return
+        if (isRestoringQueue || !::player.isInitialized || player.mediaItemCount == 0) return
         val currentIdx = player.currentMediaItemIndex.coerceIn(0, player.mediaItemCount - 1)
         val queueIds = mutableListOf<String>()
         for (i in 0 until player.mediaItemCount) {
@@ -263,13 +404,15 @@ class RoadDeckLibraryService : MediaLibraryService() {
                 CMD_RESCAN_STORAGE -> {
                     val future = SettableFuture.create<SessionResult>()
                     scope.launch {
-                        repository.scan(stateStore.getRootTreeUri())
+                        performScan()
                         mainHandler.post {
-                            mediaLibrarySession.notifyChildrenChanged(
-                                FolderMediaRepository.ROOT_ID,
-                                Int.MAX_VALUE,
-                                null
-                            )
+                            if (!isDestroyed) {
+                                mediaLibrarySession.notifyChildrenChanged(
+                                    FolderMediaRepository.ROOT_ID,
+                                    Int.MAX_VALUE,
+                                    null
+                                )
+                            }
                             future.set(SessionResult(SessionResult.RESULT_SUCCESS))
                         }
                     }
@@ -313,6 +456,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
             scope.launch {
+                initialScanJob?.join()
                 val node = repository.getFolder(parentId)
                 if (node == null) {
                     future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
@@ -458,28 +602,66 @@ class RoadDeckLibraryService : MediaLibraryService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            playbackResumptionTriggered = true
             val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             scope.launch {
                 val saved = stateStore.loadResumeState()
                 if (saved == null || saved.queueMediaIds.isEmpty()) {
+                    playbackResumptionTriggered = false
                     future.setException(IllegalStateException("No saved playback state"))
                     return@launch
                 }
-                val items = saved.queueMediaIds.mapNotNull { id ->
-                    repository.getTrack(id)?.let { buildPlayableMediaItem(it, includeArtwork = true) }
+
+                initialScanJob?.join()
+                var resolved = resolveSavedQueue(saved)
+
+                // If storage is still mounting right after deep-sleep wake, retry briefly before failing.
+                var rescanned = false
+                if (resolved == null) {
+                    for (delayMs in RESUME_RETRY_DELAYS_MS) {
+                        delay(delayMs)
+                        performScan()
+                        rescanned = true
+                        resolved = resolveSavedQueue(saved)
+                        if (resolved != null) break
+                    }
                 }
-                if (items.isEmpty()) {
+
+                if (resolved == null) {
+                    playbackResumptionTriggered = false
                     future.setException(IllegalStateException("Saved tracks unavailable"))
                     return@launch
                 }
-                val startIndex = saved.queueIndex.coerceIn(0, items.lastIndex)
-                future.set(
-                    MediaSession.MediaItemsWithStartPosition(
-                        items,
-                        startIndex,
-                        saved.positionMs
+
+                withContext(Dispatchers.Main) {
+                    if (isDestroyed) {
+                        future.setException(IllegalStateException("Service destroyed"))
+                        return@withContext
+                    }
+                    if (rescanned) {
+                        mediaLibrarySession.notifyChildrenChanged(
+                            FolderMediaRepository.ROOT_ID,
+                            Int.MAX_VALUE,
+                            null
+                        )
+                    }
+                    mainHandler.removeCallbacks(retryScanRunnable)
+                    retryAttempt = 0
+                    isRestoringQueue = true
+                    try {
+                        player.shuffleModeEnabled = saved.shuffleEnabled
+                        player.repeatMode = saved.repeatMode
+                    } finally {
+                        isRestoringQueue = false
+                    }
+                    future.set(
+                        MediaSession.MediaItemsWithStartPosition(
+                            resolved.items,
+                            resolved.startIndex,
+                            saved.positionMs
+                        )
                     )
-                )
+                }
             }
             return future
         }
@@ -489,5 +671,8 @@ class RoadDeckLibraryService : MediaLibraryService() {
         const val CMD_QUEUE_CURRENT_FOLDER = "com.roaddeck.aaos.QUEUE_CURRENT_FOLDER"
         const val CMD_RESCAN_STORAGE = "com.roaddeck.aaos.RESCAN_STORAGE"
         private const val SAVE_INTERVAL_MS = 1000L
+        private const val MOUNT_RESCAN_DEBOUNCE_MS = 750L
+        private val STORAGE_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L, 20_000L, 30_000L)
+        private val RESUME_RETRY_DELAYS_MS = longArrayOf(1_500L, 2_500L, 4_000L)
     }
 }

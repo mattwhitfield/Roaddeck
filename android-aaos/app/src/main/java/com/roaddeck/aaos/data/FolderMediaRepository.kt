@@ -218,15 +218,22 @@ class FolderMediaRepository(private val context: Context) {
         return parentId
     }
 
+    @Synchronized
+    fun hasTracks(): Boolean = tracksById.isNotEmpty()
+
+    @Synchronized
     fun getFolder(folderId: String): FolderNode? = foldersById[folderId]
 
+    @Synchronized
     fun getLeafFolders(): List<FolderNode> =
         foldersById.values
             .filter { it.subfolderIds.isEmpty() && it.trackIds.isNotEmpty() }
             .sortedBy { it.path.lowercase() }
 
+    @Synchronized
     fun getTrack(mediaId: String): AudioTrack? = tracksById[mediaId]
 
+    @Synchronized
     fun getAllTracksInFolderRecursive(folderId: String): List<AudioTrack> {
         val node = foldersById[folderId] ?: return emptyList()
         val result = mutableListOf<AudioTrack>()
