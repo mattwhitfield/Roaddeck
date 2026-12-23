@@ -53,14 +53,13 @@ class MainActivity : AppCompatActivity() {
             }
             stateStore.saveRootTreeUri(uri.toString())
             updateUi()
-            triggerServiceRescan()
-            Toast.makeText(this, "Music folder saved. Open Media to browse.", Toast.LENGTH_SHORT).show()
+            triggerServiceRescan(showProgress = true)
         }
 
     private val audioPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
-                triggerServiceRescan()
+                triggerServiceRescan(showProgress = true)
             }
         }
 
@@ -87,12 +86,14 @@ class MainActivity : AppCompatActivity() {
         stateStore = PlaybackStateStore(this)
         repository = FolderMediaRepository(this)
 
+        binding.btnBackToPlayer.setOnClickListener { finish() }
+
         binding.btnChooseFolder.setOnClickListener {
             openFolderLauncher.launch(null)
         }
 
         binding.btnRescan.setOnClickListener {
-            triggerServiceRescan()
+            triggerServiceRescan(showProgress = true)
             Toast.makeText(this, "Rescanning internal storage folders…", Toast.LENGTH_SHORT).show()
         }
 
@@ -139,19 +140,56 @@ class MainActivity : AppCompatActivity() {
         controllerFuture = MediaController.Builder(this, token).buildAsync()
     }
 
-    private fun triggerServiceRescan() {
-        val future = controllerFuture ?: return
+    private fun triggerServiceRescan(showProgress: Boolean = false) {
+        if (showProgress) {
+            binding.scanProgress.visibility = android.view.View.VISIBLE
+            binding.txtScanStatus.setText(com.roaddeck.aaos.R.string.scan_running)
+        }
+        val future = controllerFuture ?: run {
+            if (showProgress) showScanFailure()
+            return
+        }
         future.addListener({
             try {
                 val controller = future.get()
-                controller.sendCustomCommand(
+                val scanFuture = controller.sendCustomCommand(
                     SessionCommand(RoadDeckLibraryService.CMD_RESCAN_STORAGE, Bundle.EMPTY),
                     Bundle.EMPTY
                 )
+                scanFuture.addListener({
+                    try {
+                        val result = scanFuture.get()
+                        val folders = result.extras.getInt(RoadDeckLibraryService.EXTRA_SCAN_FOLDER_COUNT, -1)
+                        val tracks = result.extras.getInt(RoadDeckLibraryService.EXTRA_SCAN_TRACK_COUNT, -1)
+                        if (showProgress) {
+                            runOnUiThread {
+                                binding.scanProgress.visibility = android.view.View.GONE
+                                if (result.resultCode != androidx.media3.session.SessionResult.RESULT_SUCCESS || tracks < 0) {
+                                    showScanFailure()
+                                } else if (tracks == 0) {
+                                    binding.txtScanStatus.setText(com.roaddeck.aaos.R.string.scan_empty)
+                                } else {
+                                    binding.txtScanStatus.text = getString(
+                                        com.roaddeck.aaos.R.string.scan_complete,
+                                        folders,
+                                        tracks
+                                    )
+                                }
+                            }
+                        }
+                    } catch (_: Exception) {
+                        if (showProgress) runOnUiThread { showScanFailure() }
+                    }
+                }, MoreExecutors.directExecutor())
             } catch (_: Exception) {
-                // Service will scan automatically when launched by AAOS Media Center
+                if (showProgress) runOnUiThread { showScanFailure() }
             }
         }, MoreExecutors.directExecutor())
+    }
+
+    private fun showScanFailure() {
+        binding.scanProgress.visibility = android.view.View.GONE
+        binding.txtScanStatus.setText(com.roaddeck.aaos.R.string.scan_failed)
     }
 
     private fun updateUi() {
@@ -160,8 +198,12 @@ class MainActivity : AppCompatActivity() {
             val doc = DocumentFile.fromTreeUri(this, Uri.parse(savedUriStr))
             val label = doc?.name ?: savedUriStr
             binding.txtFolderStatus.text = "Selected: $label"
+            if (binding.scanProgress.visibility != android.view.View.VISIBLE) {
+                binding.txtScanStatus.setText(com.roaddeck.aaos.R.string.scan_selected)
+            }
         } else {
             binding.txtFolderStatus.text = getString(com.roaddeck.aaos.R.string.status_no_folder)
+            binding.txtScanStatus.setText(com.roaddeck.aaos.R.string.scan_idle)
         }
 
         val resume = stateStore.loadResumeState()

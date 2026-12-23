@@ -455,16 +455,24 @@ class RoadDeckLibraryService : MediaLibraryService() {
                 CMD_RESCAN_STORAGE -> {
                     val future = SettableFuture.create<SessionResult>()
                     scope.launch {
-                        performScan()
-                        mainHandler.post {
-                            if (!isDestroyed) {
-                                mediaLibrarySession.notifyChildrenChanged(
-                                    FolderMediaRepository.ROOT_ID,
-                                    Int.MAX_VALUE,
-                                    null
-                                )
+                        try {
+                            val (folderCount, trackCount) = performScan()
+                            withContext(Dispatchers.Main) {
+                                if (!isDestroyed) {
+                                    mediaLibrarySession.notifyChildrenChanged(
+                                        FolderMediaRepository.ROOT_ID,
+                                        Int.MAX_VALUE,
+                                        null
+                                    )
+                                }
+                                val extras = Bundle().apply {
+                                    putInt(EXTRA_SCAN_FOLDER_COUNT, folderCount)
+                                    putInt(EXTRA_SCAN_TRACK_COUNT, trackCount)
+                                }
+                                future.set(SessionResult(SessionResult.RESULT_SUCCESS, extras))
                             }
-                            future.set(SessionResult(SessionResult.RESULT_SUCCESS))
+                        } catch (error: Exception) {
+                            future.setException(error)
                         }
                     }
                     future
@@ -730,6 +738,8 @@ class RoadDeckLibraryService : MediaLibraryService() {
     companion object {
         const val CMD_QUEUE_CURRENT_FOLDER = "com.roaddeck.aaos.QUEUE_CURRENT_FOLDER"
         const val CMD_RESCAN_STORAGE = "com.roaddeck.aaos.RESCAN_STORAGE"
+        const val EXTRA_SCAN_FOLDER_COUNT = "com.roaddeck.aaos.SCAN_FOLDER_COUNT"
+        const val EXTRA_SCAN_TRACK_COUNT = "com.roaddeck.aaos.SCAN_TRACK_COUNT"
         private const val SAVE_INTERVAL_MS = 1000L
         private const val MOUNT_RESCAN_DEBOUNCE_MS = 750L
         private val STORAGE_RETRY_DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L, 20_000L, 30_000L)

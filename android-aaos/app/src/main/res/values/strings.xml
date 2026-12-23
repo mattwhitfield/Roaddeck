@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RoadDeck</string>
+    <string name="settings_activity_title">RoadDeck Settings</string>
     <string name="root_title">Internal Storage</string>
     <string name="setup_subtitle">Choose a music folder from internal storage. AAOS Media Center will browse your folders, show album art, queue tracks, and remember where you left off.</string>
     <string name="btn_choose_folder">Select Music Folder</string>
@@ -11,4 +12,11 @@
     <string name="action_play_folder">Play Folder</string>
     <string name="status_no_folder">No custom folder selected yet. Using device MediaStore audio folders if permitted.</string>
     <string name="status_no_resume">No saved playback position yet.</string>
+    <string name="btn_back_to_player">Back to Now Playing</string>
+    <string name="scan_idle">Select a music folder to scan it.</string>
+    <string name="scan_selected">Folder selected. Use Rescan Library to refresh your music.</string>
+    <string name="scan_running">Scanning music. Your library will appear in Media Center when the scan finishes.</string>
+    <string name="scan_complete">Scan complete: %1$d folders and %2$d tracks found.</string>
+    <string name="scan_empty">Scan complete. No supported audio tracks were found in this folder.</string>
+    <string name="scan_failed">Scan did not finish. Check folder access and try Rescan Library.</string>
 </resources>

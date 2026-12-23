@@ -8,6 +8,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.LruCache
 import androidx.documentfile.provider.DocumentFile
 import java.io.ByteArrayOutputStream
 
@@ -15,6 +16,10 @@ class FolderMediaRepository(private val context: Context) {
 
     private val tracksById = LinkedHashMap<String, AudioTrack>()
     private val foldersById = LinkedHashMap<String, FolderNode>()
+    private val missingEmbeddedArtwork = mutableSetOf<String>()
+    private val artworkCache = object : LruCache<String, ByteArray>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
+    }
 
     @Synchronized
     fun scan(savedRootTreeUri: String?): Pair<Int, Int> {
@@ -272,23 +277,34 @@ class FolderMediaRepository(private val context: Context) {
     fun loadArtworkBytes(
         track: AudioTrack,
         coverOverrides: Map<String, String> = emptyMap()
-    ): ByteArray {
+    ): ByteArray = synchronized(this) {
         resolveOverrideBytes(coverOverrides[track.folderPath])?.let { return it }
-        val retriever = MediaMetadataRetriever()
-        val embedded = try {
-            retriever.setDataSource(context, track.contentUri)
-            retriever.embeddedPicture
-        } catch (_: Exception) {
-            null
-        } finally {
-            try {
-                retriever.release()
-            } catch (_: Exception) {
-            }
-        }
-        if (embedded != null) return shrinkImageIfNeeded(embedded)
+        // A single folder cover is faster to load and can serve every track in that folder.
         loadUriArtworkBytes(track.folderCoverUri)?.let { return it }
-        return CoverArtPack.deterministicBytesFor(track.folderPath)
+
+        val cacheKey = "embedded:${track.contentUri}"
+        artworkCache.get(cacheKey)?.let { return it }
+        if (track.contentUri.toString() !in missingEmbeddedArtwork) {
+            val retriever = MediaMetadataRetriever()
+            val embedded = try {
+                retriever.setDataSource(context, track.contentUri)
+                retriever.embeddedPicture
+            } catch (_: Exception) {
+                null
+            } finally {
+                try {
+                    retriever.release()
+                } catch (_: Exception) {
+                }
+            }
+            if (embedded != null) {
+                val image = shrinkImageIfNeeded(embedded)
+                artworkCache.put(cacheKey, image)
+                return image
+            }
+            missingEmbeddedArtwork.add(track.contentUri.toString())
+        }
+        CoverArtPack.deterministicBytesFor(track.folderPath)
     }
 
     private fun resolveOverrideBytes(overrideValue: String?): ByteArray? {
@@ -306,12 +322,16 @@ class FolderMediaRepository(private val context: Context) {
         }
     }
 
+    @Synchronized
     fun loadUriArtworkBytes(uri: Uri?): ByteArray? {
         if (uri == null) return null
+        val cacheKey = "uri:$uri"
+        artworkCache.get(cacheKey)?.let { return it }
         return try {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                val raw = stream.readBytes()
-                shrinkImageIfNeeded(raw)
+                val image = shrinkImageIfNeeded(stream.readBytes())
+                artworkCache.put(cacheKey, image)
+                image
             }
         } catch (_: Exception) {
             null

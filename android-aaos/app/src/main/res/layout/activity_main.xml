@@ -14,6 +14,15 @@
         android:paddingEnd="36dp"
         android:paddingBottom="36dp">
 
+        <Button
+            android:id="@+id/btnBackToPlayer"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:text="@string/btn_back_to_player"
+            android:textAllCaps="false"
+            android:textSize="17sp" />
+
         <!-- Title Bar with oversized low-opacity app icon background -->
         <FrameLayout
             android:layout_width="match_parent"
@@ -91,6 +100,24 @@
                 android:textColor="@color/rd_text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/scanProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="14dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/txtScanStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/scan_idle"
+                android:textColor="@color/rd_text_secondary"
+                android:textSize="15sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
