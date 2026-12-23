@@ -24,3 +24,7 @@ No Google Cloud project, API keys, Firebase, or AI subscription are required.
    - Replace `applicationId "com.roaddeck.aaos"` in `app/build.gradle.kts` with your own unique package name.
    - Go to **Build → Generate Signed App Bundle / APK → Android App Bundle (.aab)**.
    - In Google Play Console, enable the **Android Automotive OS** form factor under *Release → Setup → Form factors* and upload the signed `.aab`.
+
+## Test with `E:\testMusic` on AAOS
+
+Create or use an Automotive AVD (the existing `Renault_12_inch` AVD is the default), then run `scripts\start-with-test-music.ps1` from PowerShell. The launcher starts the AVD with a 16 GB virtual removable SD card, waits for Android to boot, and copies `E:\testMusic` to `/sdcard/Music`. In RoadDeck, choose **Select Music Folder** and select the `Music` folder on the mounted card. You can change the defaults with `-AvdName` or `-MusicFolder`. Android Emulator presents this as removable SD storage; it does not support physical USB passthrough.

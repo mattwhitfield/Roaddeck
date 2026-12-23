@@ -18,7 +18,7 @@ data class AudioTrack(
 data class FolderNode(
     val folderId: String,
     val path: String,
-    val name: String,
+    var name: String,
     val parentId: String?,
     val subfolderIds: MutableList<String> = mutableListOf(),
     val trackIds: MutableList<String> = mutableListOf(),
