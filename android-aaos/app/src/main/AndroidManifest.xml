@@ -16,6 +16,13 @@
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
+    <!-- Cars may have fixed landscape displays; do not filter out portrait-capable vehicles. -->
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.screen.landscape"
+        android:required="false" />
 
     <!-- Local internal storage audio access -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -65,6 +72,10 @@
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
 

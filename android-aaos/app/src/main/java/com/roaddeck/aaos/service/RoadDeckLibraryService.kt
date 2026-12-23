@@ -378,7 +378,58 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .build()
     }
 
+    private fun findTracks(query: String): List<AudioTrack> {
+        val tracks = repository.getAllTracksInFolderRecursive(FolderMediaRepository.ROOT_ID)
+        val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (terms.isEmpty()) return tracks
+        return tracks.filter { track ->
+            val searchableText = "${track.title} ${track.artist} ${track.album} ${track.folderPath} ${track.fileName}"
+                .lowercase()
+            terms.all(searchableText::contains)
+        }
+    }
+
     private inner class LibraryCallback : MediaLibrarySession.Callback {
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> {
+            val future = SettableFuture.create<LibraryResult<Void>>()
+            scope.launch {
+                initialScanJob?.join()
+                val resultCount = findTracks(query).size
+                withContext(Dispatchers.Main) {
+                    if (!isDestroyed && query.isNotBlank()) {
+                        session.notifySearchResultChanged(browser, query, resultCount, params)
+                    }
+                    future.set(LibraryResult.ofVoid(params))
+                }
+            }
+            return future
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
+            scope.launch {
+                initialScanJob?.join()
+                val matchingTracks = findTracks(query)
+                val start = (page.toLong() * pageSize).coerceAtMost(matchingTracks.size.toLong()).toInt()
+                val results = matchingTracks.drop(start).take(pageSize)
+                    .map { buildPlayableMediaItem(it, includeArtwork = true) }
+                future.set(LibraryResult.ofItemList(ImmutableList.copyOf(results), params))
+            }
+            return future
+        }
 
         override fun onConnect(
             session: MediaSession,
@@ -528,6 +579,15 @@ class RoadDeckLibraryService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val searchQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
+            if (searchQuery != null) {
+                val matches = findTracks(searchQuery)
+                val playableItems = matches.map { buildPlayableMediaItem(it, includeArtwork = true) }
+                return Futures.immediateFuture(
+                    MediaSession.MediaItemsWithStartPosition(playableItems, 0, 0L)
+                )
+            }
+
             val firstId = mediaItems.firstOrNull()?.mediaId.orEmpty()
             if (firstId.startsWith(FolderMediaRepository.QUEUE_FOLDER_PREFIX)) {
                 val folderId = firstId.removePrefix(FolderMediaRepository.QUEUE_FOLDER_PREFIX)

@@ -9,3 +9,6 @@ coverage/
 /.idea
 /android-aaos/.idea
 /android-aaos/.gradle
+/android-aaos/keystore.properties
+/android-aaos/*.jks
+/android-aaos/*.p12

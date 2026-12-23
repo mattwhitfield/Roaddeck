@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val uploadSigningProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.isFile) {
+        propertiesFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -17,8 +26,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("releaseUpload") {
+            storeFile = rootProject.file(uploadSigningProperties.getProperty("storeFile", ""))
+            storePassword = uploadSigningProperties.getProperty("storePassword")
+            keyAlias = uploadSigningProperties.getProperty("keyAlias")
+            keyPassword = uploadSigningProperties.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("releaseUpload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
