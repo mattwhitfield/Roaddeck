@@ -5,6 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -28,10 +31,12 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.roaddeck.aaos.data.AccentPalette
+import com.roaddeck.aaos.data.ArtworkUriStore
 import com.roaddeck.aaos.data.AudioTrack
 import com.roaddeck.aaos.data.FolderMediaRepository
 import com.roaddeck.aaos.data.PlaybackStateStore
 import com.roaddeck.aaos.data.SavedResumeState
+import com.roaddeck.aaos.R
 import com.roaddeck.aaos.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +56,9 @@ class RoadDeckLibraryService : MediaLibraryService() {
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var repository: FolderMediaRepository
     private lateinit var stateStore: PlaybackStateStore
+
+    private val playFolderActionArtworkUri by lazy { renderActionArtworkUri(R.drawable.ic_action_play_folder) }
+    private val queueFolderActionArtworkUri by lazy { renderActionArtworkUri(R.drawable.ic_action_queue_folder) }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -117,6 +125,12 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .setAudioAttributes(audioAttributes, /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .build()
+        // Media3 forwards the playlist title as the media session's queue title.
+        player.setPlaylistMetadata(
+            MediaMetadata.Builder()
+                .setTitle(getString(R.string.play_queue_title))
+                .build()
+        )
 
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -163,15 +177,15 @@ class RoadDeckLibraryService : MediaLibraryService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val addCurrentFolderButton = CommandButton.Builder()
-            .setDisplayName("Queue Folder")
-            .setSessionCommand(SessionCommand(CMD_QUEUE_CURRENT_FOLDER, Bundle.EMPTY))
-            .setIconResId(android.R.drawable.ic_menu_add)
+        val chooseCoverButton = CommandButton.Builder()
+            .setDisplayName("Choose Cover")
+            .setSessionCommand(SessionCommand(CMD_CHOOSE_CURRENT_COVER, Bundle.EMPTY))
+            .setIconResId(R.drawable.ic_edit_cover)
             .build()
 
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(sessionActivityPendingIntent)
-            .setCustomLayout(ImmutableList.of(addCurrentFolderButton))
+            .setCustomLayout(ImmutableList.of(chooseCoverButton))
             .build()
 
         registerStorageReceiver()
@@ -245,7 +259,8 @@ class RoadDeckLibraryService : MediaLibraryService() {
 
     private fun triggerStorageScan(notifyOnChanges: Boolean, allowAutoRetry: Boolean): Job =
         scope.launch {
-            val (_, trackCount) = performScan()
+            val (folderCount, trackCount) = performScan()
+            stateStore.saveLibraryCounts(folderCount, trackCount)
             val shouldRetry = allowAutoRetry && needsStorageRetry(trackCount)
             mainHandler.post {
                 if (isDestroyed) return@post
@@ -335,7 +350,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
         ).colorInt
         val overrides = stateStore.getAllFolderCoverOverrides()
         val artBytes = repository.loadFolderArtworkBytes(node, accentInt, overrides)
-        metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        metadataBuilder.setArtworkUri(ArtworkUriStore.store(this, artBytes))
 
         return MediaItem.Builder()
             .setMediaId(node.folderId)
@@ -343,19 +358,67 @@ class RoadDeckLibraryService : MediaLibraryService() {
             .build()
     }
 
+    private fun buildDirectTracksFolderMediaItem(): MediaItem {
+        val root = repository.getFolder(FolderMediaRepository.ROOT_ID)
+        val metadata = MediaMetadata.Builder()
+            .setTitle("Tracks")
+            .setIsBrowsable(true)
+            .setIsPlayable(false)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
+            .apply {
+                if (root != null) {
+                    val art = repository.loadFolderArtworkBytes(
+                        root,
+                        AccentPalette.byId(stateStore.getAccentColorId()).colorInt,
+                        stateStore.getAllFolderCoverOverrides()
+                    )
+                    setArtworkUri(ArtworkUriStore.store(this@RoadDeckLibraryService, art))
+                }
+            }
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(DIRECT_TRACKS_FOLDER_ID)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    private fun directTracksInRoot(): List<AudioTrack> =
+        repository.getFolder(FolderMediaRepository.ROOT_ID)
+            ?.trackIds
+            ?.mapNotNull { repository.getTrack(it) }
+            .orEmpty()
+
+    private fun tracksForActionFolder(folderId: String): List<AudioTrack> =
+        if (folderId == DIRECT_TRACKS_FOLDER_ID) directTracksInRoot()
+        else repository.getAllTracksInFolderRecursive(folderId)
+
     private fun buildFolderActionItem(mediaId: String, title: String, subtitle: String): MediaItem {
+        val artworkUri = if (mediaId.startsWith(FolderMediaRepository.PLAY_FOLDER_PREFIX)) {
+            playFolderActionArtworkUri
+        } else {
+            queueFolderActionArtworkUri
+        }
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MIXED)
+            .setArtworkUri(artworkUri)
             .build()
+        return MediaItem.Builder().setMediaId(mediaId).setMediaMetadata(metadata).build()
+    }
 
-        return MediaItem.Builder()
-            .setMediaId(mediaId)
-            .setMediaMetadata(metadata)
-            .build()
+    private fun renderActionArtworkUri(drawableId: Int): Uri {
+        val drawable = checkNotNull(androidx.appcompat.content.res.AppCompatResources.getDrawable(this, drawableId))
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        val output = java.io.ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+        bitmap.recycle()
+        return ArtworkUriStore.store(this, output.toByteArray())
     }
 
     private fun buildPlayableMediaItem(track: AudioTrack, includeArtwork: Boolean): MediaItem {
@@ -371,7 +434,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
         if (includeArtwork) {
             val overrides = stateStore.getAllFolderCoverOverrides()
             val artBytes = repository.loadArtworkBytes(track, overrides)
-            metadataBuilder.setArtworkData(artBytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            metadataBuilder.setArtworkUri(ArtworkUriStore.store(this, artBytes))
         }
 
         return MediaItem.Builder()
@@ -440,7 +503,8 @@ class RoadDeckLibraryService : MediaLibraryService() {
         ): MediaSession.ConnectionResult {
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
-                .add(SessionCommand(CMD_QUEUE_CURRENT_FOLDER, Bundle.EMPTY))
+                .add(SessionCommand(CMD_CHOOSE_CURRENT_COVER, Bundle.EMPTY))
+                .add(SessionCommand(CMD_REFRESH_ARTWORK, Bundle.EMPTY))
                 .add(SessionCommand(CMD_RESCAN_STORAGE, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -460,6 +524,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
                     scope.launch {
                         try {
                             val (folderCount, trackCount) = performScan()
+                            stateStore.saveLibraryCounts(folderCount, trackCount)
                             withContext(Dispatchers.Main) {
                                 if (!isDestroyed) {
                                     mediaLibrarySession.notifyChildrenChanged(
@@ -480,19 +545,36 @@ class RoadDeckLibraryService : MediaLibraryService() {
                     }
                     future
                 }
-                CMD_QUEUE_CURRENT_FOLDER -> {
-                    val currentId = player.currentMediaItem?.mediaId
-                    val folderPath = currentId?.let { repository.getTrack(it)?.folderPath } ?: ""
-                    val folderId = if (folderPath.isBlank()) {
-                        FolderMediaRepository.ROOT_ID
-                    } else {
-                        "folder:$folderPath"
+                CMD_REFRESH_ARTWORK -> {
+                    val folderPath = args.getString(EXTRA_ARTWORK_FOLDER_PATH)
+                    if (!folderPath.isNullOrBlank()) {
+                        for (index in 0 until player.mediaItemCount) {
+                            val track = repository.getTrack(player.getMediaItemAt(index).mediaId) ?: continue
+                            if (track.folderPath == folderPath) {
+                                // Same audio URI, updated metadata: keep the current position and play state.
+                                player.replaceMediaItem(index, buildPlayableMediaItem(track, includeArtwork = true))
+                            }
+                        }
                     }
-                    val folderTracks = repository.getAllTracksInFolderRecursive(folderId)
-                    val items = folderTracks.map { buildPlayableMediaItem(it, includeArtwork = true) }
-                    player.addMediaItems(items)
-                    saveCurrentPlaybackState()
+                    repository.getFolderIds().forEach { folderId ->
+                        mediaLibrarySession.notifyChildrenChanged(folderId, Int.MAX_VALUE, null)
+                    }
                     Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                CMD_CHOOSE_CURRENT_COVER -> {
+                    val currentId = player.currentMediaItem?.mediaId
+                    val folderPath = currentId?.let { repository.getTrack(it)?.folderPath }
+                        ?: stateStore.loadResumeState()?.currentFolder
+                    if (folderPath.isNullOrBlank()) {
+                        Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+                    } else {
+                        startActivity(
+                            Intent(this@RoadDeckLibraryService, MainActivity::class.java)
+                                .putExtra(MainActivity.EXTRA_EDIT_COVER_FOLDER_PATH, folderPath)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        )
+                        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    }
                 }
                 else -> Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             }
@@ -503,9 +585,20 @@ class RoadDeckLibraryService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val root = buildFolderMediaItem(FolderMediaRepository.ROOT_ID)
-                ?: return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_IO))
-            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+            val future = SettableFuture.create<LibraryResult<MediaItem>>()
+            scope.launch {
+                try {
+                    initialScanJob?.join()
+                    val root = buildFolderMediaItem(FolderMediaRepository.ROOT_ID)
+                    future.set(
+                        if (root == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_IO)
+                        else LibraryResult.ofItem(root, params)
+                    )
+                } catch (_: Exception) {
+                    future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_IO))
+                }
+            }
+            return future
         }
 
         override fun onGetChildren(
@@ -518,53 +611,69 @@ class RoadDeckLibraryService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
             scope.launch {
-                initialScanJob?.join()
-                val node = repository.getFolder(parentId)
-                if (node == null) {
-                    future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
-                    return@launch
-                }
-
-                val children = mutableListOf<MediaItem>()
-                val allRecursiveTracks = repository.getAllTracksInFolderRecursive(parentId)
-
-                // Dedicated one-tap actions at the top of every folder in AAOS Media Center
-                if (allRecursiveTracks.isNotEmpty()) {
-                    children.add(
-                        buildFolderActionItem(
-                            mediaId = "${FolderMediaRepository.PLAY_FOLDER_PREFIX}$parentId",
-                            title = "Play Folder",
-                            subtitle = "${allRecursiveTracks.size} tracks"
-                        )
-                    )
-                    children.add(
-                        buildFolderActionItem(
-                            mediaId = "${FolderMediaRepository.QUEUE_FOLDER_PREFIX}$parentId",
-                            title = "Add Folder to Queue",
-                            subtitle = "Append ${allRecursiveTracks.size} tracks"
-                        )
-                    )
-                }
-
-                node.subfolderIds.forEach { subId ->
-                    buildFolderMediaItem(subId)?.let { children.add(it) }
-                }
-
-                node.trackIds
-                    .mapNotNull { repository.getTrack(it) }
-                    .sortedWith(compareBy({ it.trackNumber ?: Int.MAX_VALUE }, { it.fileName.lowercase() }))
-                    .forEach { track ->
-                        children.add(buildPlayableMediaItem(track, includeArtwork = true))
+                try {
+                    initialScanJob?.join()
+                    val directTracksRoot = parentId == DIRECT_TRACKS_FOLDER_ID
+                    val node = if (directTracksRoot) {
+                        repository.getFolder(FolderMediaRepository.ROOT_ID)
+                    } else {
+                        repository.getFolder(parentId)
+                    }
+                    if (node == null) {
+                        future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+                        return@launch
                     }
 
-                val start = (page * pageSize).coerceAtLeast(0).coerceAtMost(children.size)
-                val end = (start + pageSize).coerceAtMost(children.size)
-                future.set(
-                    LibraryResult.ofItemList(
-                        ImmutableList.copyOf(children.subList(start, end)),
-                        params
+                    val children = mutableListOf<MediaItem>()
+                    val allRecursiveTracks = if (directTracksRoot) {
+                        directTracksInRoot()
+                    } else {
+                        repository.getAllTracksInFolderRecursive(parentId)
+                    }
+
+                    // Keep flat music libraries browsable instead of returning tracks at the root.
+                    if (parentId == FolderMediaRepository.ROOT_ID && node.trackIds.isNotEmpty()) {
+                        children.add(buildDirectTracksFolderMediaItem())
+                    }
+
+                    if (allRecursiveTracks.isNotEmpty()) {
+                        children.add(buildFolderActionItem(
+                            "${FolderMediaRepository.PLAY_FOLDER_PREFIX}$parentId", "Play Folder",
+                            "${allRecursiveTracks.size} tracks"
+                        ))
+                        children.add(buildFolderActionItem(
+                            "${FolderMediaRepository.QUEUE_FOLDER_PREFIX}$parentId", "Add Folder to Queue",
+                            "Append ${allRecursiveTracks.size} tracks"
+                        ))
+                    }
+
+                    if (!directTracksRoot) {
+                        node.subfolderIds.forEach { subId ->
+                            buildFolderMediaItem(subId)?.let { children.add(it) }
+                        }
+                    }
+
+                    val directTracks = if (directTracksRoot) allRecursiveTracks else {
+                        val ids = if (parentId == FolderMediaRepository.ROOT_ID) emptyList() else node.trackIds
+                        ids.mapNotNull { repository.getTrack(it) }
+                    }
+                    directTracks
+                        .sortedWith(compareBy({ it.trackNumber ?: Int.MAX_VALUE }, { it.fileName.lowercase() }))
+                        .forEach { track ->
+                            children.add(buildPlayableMediaItem(track, includeArtwork = true))
+                        }
+
+                    val start = (page * pageSize).coerceAtLeast(0).coerceAtMost(children.size)
+                    val end = (start + pageSize).coerceAtMost(children.size)
+                    future.set(
+                        LibraryResult.ofItemList(
+                            ImmutableList.copyOf(children.subList(start, end)),
+                            params
+                        )
                     )
-                )
+                } catch (_: Exception) {
+                    future.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_IO))
+                }
             }
             return future
         }
@@ -574,6 +683,9 @@ class RoadDeckLibraryService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String
         ): ListenableFuture<LibraryResult<MediaItem>> {
+            if (mediaId == DIRECT_TRACKS_FOLDER_ID) {
+                return Futures.immediateFuture(LibraryResult.ofItem(buildDirectTracksFolderMediaItem(), null))
+            }
             val folderItem = repository.getFolder(mediaId)?.let { buildFolderMediaItem(it.folderId) }
             if (folderItem != null) {
                 return Futures.immediateFuture(LibraryResult.ofItem(folderItem, null))
@@ -602,7 +714,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
             val firstId = mediaItems.firstOrNull()?.mediaId.orEmpty()
             if (firstId.startsWith(FolderMediaRepository.QUEUE_FOLDER_PREFIX)) {
                 val folderId = firstId.removePrefix(FolderMediaRepository.QUEUE_FOLDER_PREFIX)
-                val folderTracks = repository.getAllTracksInFolderRecursive(folderId)
+                val folderTracks = tracksForActionFolder(folderId)
                 val queueItems = folderTracks.map { buildPlayableMediaItem(it, includeArtwork = true) }
 
                 val existing = mutableListOf<MediaItem>()
@@ -619,7 +731,7 @@ class RoadDeckLibraryService : MediaLibraryService() {
 
             if (firstId.startsWith(FolderMediaRepository.PLAY_FOLDER_PREFIX)) {
                 val folderId = firstId.removePrefix(FolderMediaRepository.PLAY_FOLDER_PREFIX)
-                val folderTracks = repository.getAllTracksInFolderRecursive(folderId)
+                val folderTracks = tracksForActionFolder(folderId)
                 val folderItems = folderTracks.map { buildPlayableMediaItem(it, includeArtwork = true) }
                 return Futures.immediateFuture(
                     MediaSession.MediaItemsWithStartPosition(folderItems, 0, 0L)
@@ -649,13 +761,13 @@ class RoadDeckLibraryService : MediaLibraryService() {
                 when {
                     id.startsWith(FolderMediaRepository.PLAY_FOLDER_PREFIX) -> {
                         val folderId = id.removePrefix(FolderMediaRepository.PLAY_FOLDER_PREFIX)
-                        repository.getAllTracksInFolderRecursive(folderId).forEach {
+                        tracksForActionFolder(folderId).forEach {
                             resolved.add(buildPlayableMediaItem(it, includeArtwork = true))
                         }
                     }
                     id.startsWith(FolderMediaRepository.QUEUE_FOLDER_PREFIX) -> {
                         val folderId = id.removePrefix(FolderMediaRepository.QUEUE_FOLDER_PREFIX)
-                        repository.getAllTracksInFolderRecursive(folderId).forEach {
+                        tracksForActionFolder(folderId).forEach {
                             resolved.add(buildPlayableMediaItem(it, includeArtwork = true))
                         }
                     }
@@ -739,7 +851,10 @@ class RoadDeckLibraryService : MediaLibraryService() {
     }
 
     companion object {
-        const val CMD_QUEUE_CURRENT_FOLDER = "com.roaddeck.aaos.QUEUE_CURRENT_FOLDER"
+        private const val DIRECT_TRACKS_FOLDER_ID = "virtual:root_tracks"
+        const val CMD_REFRESH_ARTWORK = "com.roaddeck.aaos.REFRESH_ARTWORK"
+        const val EXTRA_ARTWORK_FOLDER_PATH = "com.roaddeck.aaos.ARTWORK_FOLDER_PATH"
+        const val CMD_CHOOSE_CURRENT_COVER = "com.roaddeck.aaos.CHOOSE_CURRENT_COVER"
         const val CMD_RESCAN_STORAGE = "com.roaddeck.aaos.RESCAN_STORAGE"
         const val EXTRA_SCAN_FOLDER_COUNT = "com.roaddeck.aaos.SCAN_FOLDER_COUNT"
         const val EXTRA_SCAN_TRACK_COUNT = "com.roaddeck.aaos.SCAN_TRACK_COUNT"

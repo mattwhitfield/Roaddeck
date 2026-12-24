@@ -27,12 +27,12 @@ class PlaybackStateStore(context: Context) {
 
     fun getCustomAccentHex(): String? = prefs.getString(KEY_ACCENT_CUSTOM_HEX, null)
 
-    fun saveThemeMode(mode: String) {
-        prefs.edit().putString(KEY_THEME_MODE, mode).apply()
+    fun saveLibraryCounts(folderCount: Int, trackCount: Int) {
+        prefs.edit().putInt(KEY_FOLDER_COUNT, folderCount).putInt(KEY_TRACK_COUNT, trackCount).apply()
     }
 
-    fun getThemeMode(): String =
-        prefs.getString(KEY_THEME_MODE, THEME_NIGHT) ?: THEME_NIGHT
+    fun getLibraryCounts(): Pair<Int, Int> =
+        prefs.getInt(KEY_FOLDER_COUNT, 0) to prefs.getInt(KEY_TRACK_COUNT, 0)
 
     fun saveFolderCoverOverride(folderPath: String, value: String?) {
         val current = getAllFolderCoverOverrides().toMutableMap()
@@ -127,11 +127,9 @@ class PlaybackStateStore(context: Context) {
         private const val KEY_RESUME_JSON = "resume_state_json"
         private const val KEY_ACCENT_COLOR_ID = "accent_color_id"
         private const val KEY_ACCENT_CUSTOM_HEX = "accent_custom_hex"
-        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_FOLDER_COUNT = "library_folder_count"
+        private const val KEY_TRACK_COUNT = "library_track_count"
         private const val KEY_FOLDER_COVER_OVERRIDES = "folder_cover_overrides_json"
 
-        const val THEME_NIGHT = "night"
-        const val THEME_DAY = "day"
-        const val THEME_AUTO = "auto"
     }
 }

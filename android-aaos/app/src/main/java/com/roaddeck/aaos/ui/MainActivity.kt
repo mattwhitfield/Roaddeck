@@ -54,7 +54,6 @@ import com.roaddeck.aaos.data.AccentOption
 import com.roaddeck.aaos.data.AccentPalette
 import com.roaddeck.aaos.data.CoverArtPack
 import com.roaddeck.aaos.data.FolderMediaRepository
-import com.roaddeck.aaos.data.FolderNode
 import com.roaddeck.aaos.data.PlaybackStateStore
 import com.roaddeck.aaos.databinding.ActivityMainBinding
 import com.roaddeck.aaos.service.RoadDeckLibraryService
@@ -80,9 +79,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingCoverFolderPath: String? = null
     private var cachedFolderCount: Int = 0
     private var cachedTrackCount: Int = 0
-    private var cachedLeafFolders: List<FolderNode> = emptyList()
     private var lastLoadedResumeArtKey: String? = null
     private var lastLoadedMiniArtKey: String? = null
+    private var pendingCoverPickerPath: String? = null
 
     private val progressRunnable = object : Runnable {
         override fun run() {
@@ -150,27 +149,31 @@ class MainActivity : AppCompatActivity() {
                 // Non-fatal
             }
             stateStore.saveFolderCoverOverride(targetPath, "uri:$uri")
-            triggerServiceRescan()
+            requestArtworkRefresh(targetPath)
             lastLoadedResumeArtKey = null
             lastLoadedMiniArtKey = null
-            refreshLocalLibraryPreview()
             updateResumeCard()
             updateMiniPlayer()
             Toast.makeText(this, "Custom folder cover saved.", Toast.LENGTH_SHORT).show()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Apply persisted Day / Night / Auto mode before inflating views
         stateStore = PlaybackStateStore(this)
-        applyNightMode(stateStore.getThemeMode())
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
 
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         repository = FolderMediaRepository(this)
+        pendingCoverPickerPath = intent.getStringExtra(EXTRA_EDIT_COVER_FOLDER_PATH)
+        stateStore.getLibraryCounts().let { (folders, tracks) ->
+            cachedFolderCount = folders
+            cachedTrackCount = tracks
+        }
 
         binding.btnBackToPlayer.setOnClickListener { finish() }
+        binding.layoutMiniPlayer.setOnClickListener { finish() }
 
         binding.btnChooseFolder.setOnClickListener {
             openFolderLauncher.launch(null)
@@ -212,24 +215,14 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Saved playback position cleared.", Toast.LENGTH_SHORT).show()
         }
 
-        binding.btnThemeNight.setOnClickListener { selectTheme(PlaybackStateStore.THEME_NIGHT) }
-        binding.btnThemeDay.setOnClickListener { selectTheme(PlaybackStateStore.THEME_DAY) }
-        binding.btnThemeAuto.setOnClickListener { selectTheme(PlaybackStateStore.THEME_AUTO) }
-
         binding.btnResetAccent.setOnClickListener {
             stateStore.saveAccentColorId(AccentPalette.DEFAULT_ID)
             applySelectedAccent(currentAccent())
             renderAccentChoices()
-            renderFolderArtPreviewStrip()
             triggerServiceRescan()
         }
 
-        binding.btnManageFolderArt.setOnClickListener {
-            showFolderSelectorOrPicker()
-        }
-
         setupMiniPlayerControls()
-        updateThemeSegmentedUi(stateStore.getThemeMode())
         applySelectedAccent(currentAccent())
         renderAccentChoices()
         updateUi()
@@ -243,11 +236,28 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateUi()
         updateMiniPlayer()
+        showPendingCoverPicker()
         if (mediaController?.isPlaying == true) {
             mainHandler.removeCallbacks(progressRunnable)
             mainHandler.postDelayed(progressRunnable, 1000L)
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingCoverPickerPath = intent.getStringExtra(EXTRA_EDIT_COVER_FOLDER_PATH)
+        showPendingCoverPicker()
+    }
+
+    private fun showPendingCoverPicker() {
+        val folderPath = pendingCoverPickerPath ?: return
+        pendingCoverPickerPath = null
+        binding.root.post { showVisualCoverPickerDialog(folderPath, folderLabel(folderPath)) }
+    }
+
+    private fun folderLabel(folderPath: String): String =
+        folderPath.substringAfterLast('/').ifBlank { "Music" }
 
     override fun onPause() {
         mainHandler.removeCallbacks(progressRunnable)
@@ -270,43 +280,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun currentAccent(): AccentOption =
         AccentPalette.resolve(stateStore.getAccentColorId(), stateStore.getCustomAccentHex())
-
-    private fun applyNightMode(mode: String) {
-        val delegateMode = when (mode) {
-            PlaybackStateStore.THEME_DAY -> AppCompatDelegate.MODE_NIGHT_NO
-            PlaybackStateStore.THEME_AUTO -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            else -> AppCompatDelegate.MODE_NIGHT_YES
-        }
-        if (AppCompatDelegate.getDefaultNightMode() != delegateMode) {
-            AppCompatDelegate.setDefaultNightMode(delegateMode)
-        }
-    }
-
-    private fun selectTheme(mode: String) {
-        if (stateStore.getThemeMode() == mode) return
-        stateStore.saveThemeMode(mode)
-        updateThemeSegmentedUi(mode)
-        applyNightMode(mode)
-    }
-
-    private fun updateThemeSegmentedUi(activeMode: String) {
-        val activeBg = ContextCompat.getColor(this, R.color.rd_segmented_active)
-        val activeText = ContextCompat.getColor(this, R.color.rd_text_primary)
-        val inactiveText = ContextCompat.getColor(this, R.color.rd_text_secondary)
-
-        val entries = listOf(
-            binding.btnThemeNight to PlaybackStateStore.THEME_NIGHT,
-            binding.btnThemeDay to PlaybackStateStore.THEME_DAY,
-            binding.btnThemeAuto to PlaybackStateStore.THEME_AUTO
-        )
-        for ((button, mode) in entries) {
-            val selected = mode == activeMode
-            button.backgroundTintList = ColorStateList.valueOf(if (selected) activeBg else Color.TRANSPARENT)
-            button.setTextColor(if (selected) activeText else inactiveText)
-            button.iconTint = ColorStateList.valueOf(if (selected) activeText else inactiveText)
-            button.elevation = if (selected) dp(2).toFloat() else 0f
-        }
-    }
 
     private fun ensureAudioPermission() {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -427,6 +400,23 @@ class MainActivity : AppCompatActivity() {
         }, MoreExecutors.directExecutor())
     }
 
+    private fun requestArtworkRefresh(folderPath: String) {
+        val future = controllerFuture ?: return
+        future.addListener({
+            try {
+                val args = Bundle().apply {
+                    putString(RoadDeckLibraryService.EXTRA_ARTWORK_FOLDER_PATH, folderPath)
+                }
+                future.get().sendCustomCommand(
+                    SessionCommand(RoadDeckLibraryService.CMD_REFRESH_ARTWORK, Bundle.EMPTY),
+                    args
+                )
+            } catch (_: Exception) {
+                // Future browse requests receive the updated artwork metadata.
+            }
+        }, MoreExecutors.directExecutor())
+    }
+
     private fun showScanFailure() {
         if (isDestroyed || isFinishing) return
         binding.scanProgress.visibility = View.GONE
@@ -437,14 +427,11 @@ class MainActivity : AppCompatActivity() {
         val rootUri = stateStore.getRootTreeUri()
         ioScope.launch {
             val (folders, tracks) = repository.scan(rootUri)
-            val leaves = repository.getLeafFolders()
             withContext(Dispatchers.Main) {
                 if (isDestroyed || isFinishing) return@withContext
                 cachedFolderCount = folders
                 cachedTrackCount = tracks
-                cachedLeafFolders = leaves
                 updateFolderMeta()
-                renderFolderArtPreviewStrip()
                 updateResumeCard()
                 updateMiniPlayer()
             }
@@ -564,11 +551,18 @@ class MainActivity : AppCompatActivity() {
 
         val mediaId = activeItem?.mediaId ?: resume?.currentMediaId
         val artBytes = activeItem?.mediaMetadata?.artworkData
-        val folderPath = resume?.currentFolder
-        val artKey = "${mediaId ?: title}|${artBytes?.size ?: 0}|${stateStore.getFolderCoverOverride(folderPath.orEmpty())}"
+        val artUri = activeItem?.mediaMetadata?.artworkUri
+        val track = mediaId?.let(repository::getTrack)
+        val folderPath = track?.folderPath ?: resume?.currentFolder
+        val coverOverride = stateStore.getFolderCoverOverride(folderPath.orEmpty())
+        val artKey = "${mediaId ?: title}|${artUri ?: artBytes?.size ?: 0}|$coverOverride"
         if (artKey != lastLoadedMiniArtKey) {
             lastLoadedMiniArtKey = artKey
-            if (artBytes != null && artBytes.isNotEmpty()) {
+            if (coverOverride != null) {
+                loadArtworkAsync(mediaId, folderPath, binding.imgMiniArt, binding.imgMiniPlaceholder)
+            } else if (artUri != null) {
+                loadArtworkUriAsync(artUri, binding.imgMiniArt, binding.imgMiniPlaceholder, artKey)
+            } else if (artBytes != null && artBytes.isNotEmpty()) {
                 ioScope.launch {
                     val bmp = BitmapFactory.decodeByteArray(artBytes, 0, artBytes.size)
                     withContext(Dispatchers.Main) {
@@ -591,6 +585,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun loadArtworkUriAsync(uri: Uri, targetImage: ImageView, placeholder: ImageView, artKey: String) {
+        ioScope.launch {
+            val bitmap = try {
+                contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+            } catch (_: Exception) {
+                null
+            }
+            withContext(Dispatchers.Main) {
+                if (isDestroyed || isFinishing || lastLoadedMiniArtKey != artKey) return@withContext
+                if (bitmap != null) {
+                    targetImage.setImageBitmap(bitmap)
+                    targetImage.visibility = View.VISIBLE
+                    placeholder.visibility = View.GONE
+                } else {
+                    targetImage.visibility = View.GONE
+                    placeholder.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
     private fun loadArtworkAsync(
         mediaId: String?,
         folderPath: String?,
@@ -599,13 +614,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         val overrides = stateStore.getAllFolderCoverOverrides()
         ioScope.launch {
-            val bytes = when {
-                mediaId != null -> repository.getTrack(mediaId)?.let {
-                    repository.loadArtworkBytes(it, overrides)
-                }
-                !folderPath.isNullOrBlank() -> CoverArtPack.deterministicBytesFor(folderPath)
-                else -> null
-            }
+            val bytes = mediaId?.let { id ->
+                repository.getTrack(id)?.let { repository.loadArtworkBytes(it, overrides) }
+            } ?: folderPath?.takeIf { it.isNotBlank() }?.let(CoverArtPack::deterministicBytesFor)
             val bmp = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             withContext(Dispatchers.Main) {
                 if (isDestroyed || isFinishing) return@withContext
@@ -697,7 +708,6 @@ class MainActivity : AppCompatActivity() {
                             stateStore.saveAccentColorId(option.id)
                             applySelectedAccent(option)
                             renderAccentChoices()
-                            renderFolderArtPreviewStrip()
                             triggerServiceRescan()
                         }
                     }
@@ -864,135 +874,9 @@ class MainActivity : AppCompatActivity() {
             stateStore.saveAccentColorId(AccentPalette.CUSTOM_ID)
             applySelectedAccent(currentAccent())
             renderAccentChoices()
-            renderFolderArtPreviewStrip()
-            triggerServiceRescan()
             dialog.dismiss()
         }
         dialog.show()
-    }
-
-    private fun renderFolderArtPreviewStrip() {
-        val container = binding.folderArtPreviewContainer
-        container.removeAllViews()
-
-        val accentInt = currentAccent().colorInt
-        val overrides = stateStore.getAllFolderCoverOverrides()
-        val leaves = cachedLeafFolders
-        val borderColor = ContextCompat.getColor(this, R.color.rd_border)
-        val textPrimary = ContextCompat.getColor(this, R.color.rd_text_primary)
-        val textMuted = ContextCompat.getColor(this, R.color.rd_text_muted)
-
-        fun addTile(label: String, subtitle: String, bytes: ByteArray, onClick: (() -> Unit)?) {
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(dp(118), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    marginEnd = dp(12)
-                }
-                isClickable = onClick != null
-                isFocusable = onClick != null
-                if (onClick != null) setOnClickListener { onClick() }
-            }
-
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(118), dp(118))
-                radius = dp(14).toFloat()
-                cardElevation = 0f
-                strokeWidth = dp(1)
-                strokeColor = borderColor
-            }
-            val img = ImageView(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-                scaleType = ImageView.ScaleType.CENTER_CROP
-            }
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            if (bmp != null) img.setImageBitmap(bmp)
-            card.addView(img)
-            tile.addView(card)
-
-            tile.addView(TextView(this).apply {
-                text = label
-                setTextColor(textPrimary)
-                textSize = 13f
-                paint.isFakeBoldText = true
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(2), dp(8), dp(2), 0)
-            })
-            tile.addView(TextView(this).apply {
-                text = subtitle
-                setTextColor(textMuted)
-                textSize = 11f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(2), dp(1), dp(2), 0)
-            })
-            container.addView(tile)
-        }
-
-        // First tile: Parent Folder style preview (always matches active accent color)
-        ioScope.launch {
-            val folderIconBytes = CoverArtPack.renderFolderWaveformBytes(accentInt)
-            val leafTiles = leaves.take(12).map { node ->
-                val artBytes = repository.loadFolderArtworkBytes(node, accentInt, overrides)
-                val sub = when {
-                    overrides.containsKey(node.path) -> "Custom cover"
-                    node.coverUri != null -> "Folder artwork"
-                    else -> CoverArtPack.deterministicPresetFor(node.path).name
-                }
-                Triple(node, sub, artBytes)
-            }
-            withContext(Dispatchers.Main) {
-                if (isDestroyed || isFinishing) return@withContext
-                container.removeAllViews()
-                addTile("Subfolders", "Parent folder icon", folderIconBytes, null)
-                for ((node, sub, bytes) in leafTiles) {
-                    addTile(node.name, sub, bytes) {
-                        showVisualCoverPickerDialog(node.path, node.name)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showFolderSelectorOrPicker() {
-        val leafFolders = cachedLeafFolders
-        if (leafFolders.isEmpty()) {
-            ioScope.launch {
-                repository.scan(stateStore.getRootTreeUri())
-                val scanned = repository.getLeafFolders()
-                withContext(Dispatchers.Main) {
-                    if (isDestroyed || isFinishing) return@withContext
-                    cachedLeafFolders = scanned
-                    if (scanned.isEmpty()) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Select a music folder with audio tracks first.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    } else {
-                        showFolderSelectorDialog(scanned)
-                    }
-                }
-            }
-        } else if (leafFolders.size == 1) {
-            showVisualCoverPickerDialog(leafFolders.first().path, leafFolders.first().name)
-        } else {
-            showFolderSelectorDialog(leafFolders)
-        }
-    }
-
-    private fun showFolderSelectorDialog(leafFolders: List<FolderNode>) {
-        val names = leafFolders.map { it.path.ifBlank { it.name } }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Choose Folder")
-            .setItems(names) { _, which ->
-                showVisualCoverPickerDialog(leafFolders[which].path, leafFolders[which].name)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun showVisualCoverPickerDialog(folderPath: String, folderName: String) {
@@ -1026,10 +910,9 @@ class MainActivity : AppCompatActivity() {
         }
         btnAuto.setOnClickListener {
             stateStore.saveFolderCoverOverride(folderPath, null)
+            requestArtworkRefresh(folderPath)
             lastLoadedResumeArtKey = null
             lastLoadedMiniArtKey = null
-            triggerServiceRescan()
-            renderFolderArtPreviewStrip()
             updateResumeCard()
             updateMiniPlayer()
             Toast.makeText(this, "Reset $folderName to automatic cover.", Toast.LENGTH_SHORT).show()
@@ -1088,10 +971,9 @@ class MainActivity : AppCompatActivity() {
                         isFocusable = true
                         setOnClickListener {
                             stateStore.saveFolderCoverOverride(folderPath, "preset:${preset.id}")
+                            requestArtworkRefresh(folderPath)
                             lastLoadedResumeArtKey = null
                             lastLoadedMiniArtKey = null
-                            triggerServiceRescan()
-                            renderFolderArtPreviewStrip()
                             updateResumeCard()
                             updateMiniPlayer()
                             Toast.makeText(
@@ -1184,5 +1066,9 @@ class MainActivity : AppCompatActivity() {
         val mins = totalSec / 60
         val secs = totalSec % 60
         return String.format("%d:%02d", mins, secs)
+    }
+
+    companion object {
+        const val EXTRA_EDIT_COVER_FOLDER_PATH = "com.roaddeck.aaos.EDIT_COVER_FOLDER_PATH"
     }
 }

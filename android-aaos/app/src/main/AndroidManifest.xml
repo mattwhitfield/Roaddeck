@@ -43,6 +43,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.RoadDeckAAOS">
 
+        <provider
+            android:name=".data.ArtworkContentProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="true" />
+
         <!-- Declares this app as an Android Automotive OS Media App -->
         <meta-data
             android:name="com.android.automotive"
@@ -75,6 +80,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Lets Android System UI and compatible car media hosts request playback resumption. -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

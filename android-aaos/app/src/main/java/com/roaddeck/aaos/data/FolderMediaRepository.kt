@@ -230,6 +230,9 @@ class FolderMediaRepository(private val context: Context) {
     fun getFolder(folderId: String): FolderNode? = foldersById[folderId]
 
     @Synchronized
+    fun getFolderIds(): List<String> = foldersById.keys.toList()
+
+    @Synchronized
     fun getLeafFolders(): List<FolderNode> =
         foldersById.values
             .filter { it.subfolderIds.isEmpty() && it.trackIds.isNotEmpty() }

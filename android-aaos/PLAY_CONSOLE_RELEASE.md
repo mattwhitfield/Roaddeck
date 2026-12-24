@@ -3,7 +3,7 @@
 ## Current build
 
 - Package ID: `com.roaddeck.aaos` (confirmed final; it cannot be changed after first Play registration).
-- Version: `1.0.1` (`versionCode` 2). Increment `versionCode` for every subsequent upload.
+- Version: `1.0.3` (`versionCode` 4). Increment `versionCode` for every subsequent upload.
 - Form factor: Android Automotive OS media app.
 - Target SDK: 35. Android Automotive OS has a target API 35 minimum under the current Play target API policy.
 - Release bundle output: `app/build/outputs/bundle/release/app-release.aab`.

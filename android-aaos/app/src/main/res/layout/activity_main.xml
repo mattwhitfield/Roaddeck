@@ -92,28 +92,6 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Zone 3: Back to AAOS Media Center -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBackToPlayer"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:backgroundTint="@color/rd_control_bg"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingStart="18dp"
-                android:paddingEnd="20dp"
-                android:text="@string/btn_back_to_player"
-                android:textAllCaps="false"
-                android:textColor="@color/rd_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:cornerRadius="12dp"
-                app:icon="@drawable/ic_arrow_back"
-                app:iconGravity="textStart"
-                app:iconPadding="8dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/rd_text_primary" />
         </LinearLayout>
 
         <View
@@ -140,39 +118,38 @@
             android:paddingEnd="32dp"
             android:paddingBottom="36dp">
 
-            <!-- Page Heading -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:letterSpacing="-0.02"
-                android:text="@string/page_heading_storage"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBackToPlayer"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_marginTop="0dp"
+                android:backgroundTint="@color/rd_control_bg"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="22dp"
+                android:text="@string/btn_back_to_player"
+                android:textAllCaps="false"
                 android:textColor="@color/rd_text_primary"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/setup_subtitle"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="15sp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="28dp"
-                android:background="@color/rd_divider" />
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_arrow_back"
+                app:iconGravity="textStart"
+                app:iconPadding="10dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/rd_text_primary" />
 
             <!-- Section: Music Source -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
                 android:layout_marginBottom="12dp"
                 android:text="Music Source"
                 android:textColor="@color/rd_text_secondary"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -303,23 +280,15 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="28dp"
-                android:text="@string/format_hint"
-                android:textColor="@color/rd_text_muted"
-                android:textSize="13sp" />
-
             <!-- Section: Last Saved Position -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
                 android:layout_marginBottom="12dp"
                 android:text="Last Saved Position"
                 android:textColor="@color/rd_text_secondary"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -488,90 +457,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Section: Cabin Display Theme -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:text="Cabin Display Theme"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="28dp"
-                android:background="@drawable/bg_rd_segmented"
-                android:orientation="horizontal"
-                android:padding="6dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnThemeNight"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="46dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="22dp"
-                    android:text="@string/theme_night"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rd_text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_moon"
-                    app:iconGravity="textStart"
-                    app:iconPadding="8dp"
-                    app:iconSize="16dp"
-                    app:iconTint="@color/rd_text_primary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnThemeDay"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="46dp"
-                    android:layout_marginStart="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="22dp"
-                    android:text="@string/theme_day"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rd_text_secondary"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_sun"
-                    app:iconGravity="textStart"
-                    app:iconPadding="8dp"
-                    app:iconSize="16dp"
-                    app:iconTint="@color/rd_text_secondary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnThemeAuto"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="46dp"
-                    android:layout_marginStart="4dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="22dp"
-                    android:text="@string/theme_auto"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rd_text_secondary"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="10dp"
-                    app:icon="@drawable/ic_refresh"
-                    app:iconGravity="textStart"
-                    app:iconPadding="8dp"
-                    app:iconSize="16dp"
-                    app:iconTint="@color/rd_text_secondary" />
-            </LinearLayout>
-
             <!-- Section: Accent Color -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -586,7 +471,7 @@
                     android:layout_weight="1"
                     android:text="Accent Color"
                     android:textColor="@color/rd_text_secondary"
-                    android:textSize="14sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -627,84 +512,6 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="28dp"
-                android:text="@string/accent_hint"
-                android:textColor="@color/rd_text_muted"
-                android:textSize="13sp" />
-
-            <!-- Section: Folder Cover Art -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:text="Folder Cover Art"
-                android:textColor="@color/rd_text_secondary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_rd_card"
-                android:orientation="vertical"
-                android:padding="22dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/cover_art_desc"
-                    android:textColor="@color/rd_text_secondary"
-                    android:textSize="14sp" />
-
-                <HorizontalScrollView
-                    android:id="@+id/folderArtPreviewScroll"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/folderArtPreviewContainer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManageFolderArt"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="50dp"
-                    android:layout_marginTop="18dp"
-                    android:backgroundTint="@color/rd_control_bg"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="22dp"
-                    android:text="Choose Folder Cover Art"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rd_text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="12dp"
-                    app:icon="@drawable/ic_image_plus"
-                    app:iconGravity="textStart"
-                    app:iconPadding="8dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/rd_text_primary" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Once your folder is selected, AAOS Media Center uses RoadDeck to browse folders, play or queue entire folders, display artwork, and automatically resume on your next drive."
-                android:textColor="@color/rd_text_muted"
-                android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>
 

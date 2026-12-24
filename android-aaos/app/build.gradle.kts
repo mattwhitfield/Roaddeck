@@ -20,8 +20,8 @@ android {
         applicationId = "com.roaddeck.aaos"
         minSdk = 28 // Android Automotive OS baseline (Android 9+)
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
